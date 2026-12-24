@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AH PG Rent register</title>
+<title>AH PG Rent Register</title>
 <style>
 :root{--bg:#eef2f5;--card:#fff;--ink:#16263a;--mute:#5b6b7d;--line:#d5dde5;--acc:#1d5c8f;--due:#b3261e;--ok:#1e7a4c;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#101a26;--card:#182536;--ink:#e6edf5;--mute:#9fb0c3;--line:#2c3d52;--acc:#6fb3e8;--due:#ff8a80;--ok:#6fd6a0;color-scheme:dark}}
@@ -33,7 +33,7 @@ dialog input{width:100%}
 </head>
 <body>
 <main>
-<h1>Hostel rent register</h1>
+<h1>AH PG Rent Register</h1>
 <div class="bar">
   <select id="month" aria-label="Month"></select>
   <button class="main" id="add">Add student</button>
@@ -43,16 +43,18 @@ dialog input{width:100%}
   <button id="csv">Download CSV</button>
   <button id="backup">Download backup</button>
   <button id="restore">Restore backup</button>
-  <button id="toSheet">Save to Google Sheet</button>
+  <button id="connect">Connect Google Sheet</button>
+  <button id="toSheet">Save now</button>
   <button id="fromSheet">Load from Google Sheet</button>
   <input type="file" id="file" accept=".json" hidden>
 </div>
+<p class="note" id="sync" role="status"></p>
 <div class="stats" id="stats"></div>
 <div class="wrap"><table>
 <thead><tr><th>Room</th><th>Name</th><th>Rent date</th><th>Rent</th><th>Previous dues</th><th>Waiver</th><th>Received</th><th>Pending</th><th>Deposit</th><th></th></tr></thead>
 <tbody id="rows"></tbody>
 </table></div>
-<p class="note">Data is saved in this browser. Click “Save to Google Sheet” after making changes. A negative pending amount means the student has paid in advance.</p>
+<p class="note">Data is saved in this browser. Once connected, changes are also saved to your Google Sheet automatically. A negative pending amount means the student has paid in advance.</p>
 </main>
 
 <dialog id="dlg">
@@ -80,7 +82,8 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.months)data=s}catch(e)
 const months=()=>Object.keys(data.months).sort();
 let current=months().at(-1), editing=null;
 
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('Could not save. Download a backup now.')}};
+const save=()=>{store();push()};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('Could not save. Download a backup now.')}};
 const money=n=>'₹'+n.toLocaleString('en-IN');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const label=m=>new Date(m+'-01T00:00').toLocaleString('en-IN',{month:'long',year:'numeric'});
@@ -196,34 +199,77 @@ $('file').onchange=async e=>{
   finally{e.target.value=''}
 };
 
-// The script URL and password are typed by you and kept in this browser, never in the code
-async function sheet(body){
-  const url=localStorage.getItem('sheetUrl')||prompt('Paste your Apps Script web app URL');
-  const password=url&&(localStorage.getItem('sheetPass')||prompt('Sheet password'));
-  if(!password)return null;
+// The script URL and password are typed once and kept in this browser, never in the code
+const status=t=>$('sync').textContent=t;
+const connected=()=>localStorage.getItem('sheetUrl')&&localStorage.getItem('sheetPass');
+async function call(url,password,body){
   const res=await fetch(url,{method:'POST',body:JSON.stringify({...body,password})});
   const out=await res.json();
-  if(!out.ok){localStorage.removeItem('sheetPass');throw new Error(out.error)}
-  localStorage.setItem('sheetUrl',url);localStorage.setItem('sheetPass',password);
+  if(!out.ok)throw new Error(out.error);
   return out;
 }
-$('toSheet').onclick=async()=>{
-  if(!confirm('Replace the data in the Google Sheet with the data on this device?'))return;
+function payload(){
   const safe=v=>/^[=+@]|^-\D/.test(v)?"'"+v:v;
   const rows=[['Month','Room','Name','Rent date','Rent','Previous dues','Waiver','Received','Pending','Deposit']];
   months().forEach(m=>data.months[m].forEach(s=>rows.push([m,safe(s.room),safe(s.name),s.date,s.rent,prevDues(s,m),s.waiver,s.received,pending(s,m),s.deposit])));
-  try{if(await sheet({action:'save',data,rows}))alert('Saved to Google Sheet.')}
-  catch(e){alert('Not saved: '+e.message)}
-};
-$('fromSheet').onclick=async()=>{
+  return {action:'save',data,rows};
+}
+// Saves run one after another so an older save cannot land after a newer one
+let queue=Promise.resolve(), saveNo=0;
+function push(){
+  if(!connected())return status('Not connected to Google Sheet. Click “Connect Google Sheet”.');
+  const body=payload(), text=JSON.stringify(body);
+  status('Saving to Google Sheet…');
+  const mine=++saveNo;
+  localStorage.setItem('unsaved','1');
+  queue=queue.then(async()=>{
+    try{
+      await call(localStorage.getItem('sheetUrl'),localStorage.getItem('sheetPass'),JSON.parse(text));
+      if(mine===saveNo)localStorage.removeItem('unsaved');
+      status('Saved to Google Sheet at '+new Date().toLocaleTimeString());
+    }catch(e){status('Not saved to Google Sheet: '+e.message+'. Click “Save now” to retry.')}
+  });
+}
+async function connect(){
+  const url=prompt('Paste your Apps Script web app URL',localStorage.getItem('sheetUrl')||'');
+  const password=url&&prompt('Sheet password');
+  if(!password)return;
   try{
-    const out=await sheet({action:'load'});
-    if(!out)return;
-    if(!out.data)return alert('The sheet has no saved data yet.');
+    status('Connecting…');
+    const out=await call(url,password,{action:'load'});
+    if(out.data&&!confirm('The sheet already has data. Replace the data on this device with it?'))return status('Not connected. Nothing was changed.');
+    localStorage.setItem('sheetUrl',url);localStorage.setItem('sheetPass',password);
+    if(out.data){data=out.data;current=months().at(-1);store();render();status('Connected and loaded from Google Sheet.')}
+    else push();
+  }catch(e){status('Could not connect: '+e.message)}
+}
+$('connect').onclick=connect;
+$('toSheet').onclick=()=>connected()?push():connect();
+$('fromSheet').onclick=async()=>{
+  if(!connected())return connect();
+  try{
+    await queue;
+    const out=await call(localStorage.getItem('sheetUrl'),localStorage.getItem('sheetPass'),{action:'load'});
+    if(!out.data)return status('The sheet has no saved data yet.');
     if(!confirm('Replace the data on this device with the sheet data?'))return;
-    data=out.data;current=months().at(-1);save();render();
-  }catch(e){alert('Not loaded: '+e.message)}
+    data=out.data;current=months().at(-1);store();render();status('Loaded from Google Sheet.');
+  }catch(e){status('Not loaded: '+e.message)}
 };
+// Runs each time the page opens. Editing is locked until the sheet has loaded
+async function openSheet(){
+  if(!connected())return status('Not connected to Google Sheet.');
+  if(localStorage.getItem('unsaved')&&confirm('Some changes on this device were not saved to the sheet. OK: save them to the sheet. Cancel: discard them and load the sheet.'))return push();
+  document.querySelector('main').inert=true;
+  status('Loading from Google Sheet…');
+  try{
+    const out=await call(localStorage.getItem('sheetUrl'),localStorage.getItem('sheetPass'),{action:'load'});
+    if(out.data){data=out.data;current=months().at(-1);store();render()}
+    localStorage.removeItem('unsaved');
+    status('Loaded latest data from Google Sheet.');
+  }catch(e){status('Could not load from Google Sheet: '+e.message+'. Showing the copy on this device. Reload before editing.')}
+  finally{document.querySelector('main').inert=false}
+}
+openSheet();
 render();
 </script>
 </body>
