@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AH PG Rent Register</title>
+<title>AH PG rent register</title>
 <style>
 :root{--bg:#eef2f5;--card:#fff;--ink:#16263a;--mute:#5b6b7d;--line:#d5dde5;--acc:#1d5c8f;--due:#b3261e;--ok:#1e7a4c;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#101a26;--card:#182536;--ink:#e6edf5;--mute:#9fb0c3;--line:#2c3d52;--acc:#6fb3e8;--due:#ff8a80;--ok:#6fd6a0;color-scheme:dark}}
@@ -33,7 +33,7 @@ dialog input{width:100%}
 </head>
 <body>
 <main>
-<h1>AH PG Rent Register</h1>
+<h1>AH PG rent register</h1>
 <div class="bar">
   <select id="month" aria-label="Month"></select>
   <button class="main" id="add">Add student</button>
@@ -200,8 +200,11 @@ $('file').onchange=async e=>{
 };
 
 // The script URL and password are typed once and kept in this browser, never in the code
+// Paste your web app URL between the quotes
+const SHEET_URL='https://script.google.com/macros/s/AKfycbyN3KNGsmS8xbFsXfN2A8YEMSFPuPz0MlZrP4e2lu1e_UFZkN7gGxO-DHAPDn4B_tRM/exec';
+const sheetUrl=()=>SHEET_URL||localStorage.getItem('sheetUrl');
 const status=t=>$('sync').textContent=t;
-const connected=()=>localStorage.getItem('sheetUrl')&&localStorage.getItem('sheetPass');
+const connected=()=>sheetUrl()&&localStorage.getItem('sheetPass');
 async function call(url,password,body){
   const res=await fetch(url,{method:'POST',body:JSON.stringify({...body,password})});
   const out=await res.json();
@@ -224,14 +227,14 @@ function push(){
   localStorage.setItem('unsaved','1');
   queue=queue.then(async()=>{
     try{
-      await call(localStorage.getItem('sheetUrl'),localStorage.getItem('sheetPass'),JSON.parse(text));
+      await call(sheetUrl(),localStorage.getItem('sheetPass'),JSON.parse(text));
       if(mine===saveNo)localStorage.removeItem('unsaved');
       status('Saved to Google Sheet at '+new Date().toLocaleTimeString());
     }catch(e){status('Not saved to Google Sheet: '+e.message+'. Click “Save now” to retry.')}
   });
 }
 async function connect(){
-  const url=prompt('Paste your Apps Script web app URL',localStorage.getItem('sheetUrl')||'');
+  const url=SHEET_URL||prompt('Paste your Apps Script web app URL',sheetUrl()||'');
   const password=url&&prompt('Sheet password');
   if(!password)return;
   try{
@@ -249,7 +252,7 @@ $('fromSheet').onclick=async()=>{
   if(!connected())return connect();
   try{
     await queue;
-    const out=await call(localStorage.getItem('sheetUrl'),localStorage.getItem('sheetPass'),{action:'load'});
+    const out=await call(sheetUrl(),localStorage.getItem('sheetPass'),{action:'load'});
     if(!out.data)return status('The sheet has no saved data yet.');
     if(!confirm('Replace the data on this device with the sheet data?'))return;
     data=out.data;current=months().at(-1);store();render();status('Loaded from Google Sheet.');
@@ -262,7 +265,7 @@ async function openSheet(){
   document.querySelector('main').inert=true;
   status('Loading from Google Sheet…');
   try{
-    const out=await call(localStorage.getItem('sheetUrl'),localStorage.getItem('sheetPass'),{action:'load'});
+    const out=await call(sheetUrl(),localStorage.getItem('sheetPass'),{action:'load'});
     if(out.data){data=out.data;current=months().at(-1);store();render()}
     localStorage.removeItem('unsaved');
     status('Loaded latest data from Google Sheet.');
