@@ -1,21 +1,45 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AH PG Rent Register</title>
+
 <style>
-:root{--bg:#eef2f5;--card:#fff;--ink:#16263a;--mute:#5b6b7d;--line:#d5dde5;--acc:#1d5c8f;--due:#b3261e;--ok:#1e7a4c;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#101a26;--card:#182536;--ink:#e6edf5;--mute:#9fb0c3;--line:#2c3d52;--acc:#6fb3e8;--due:#ff8a80;--ok:#6fd6a0;color-scheme:dark}}
+:root{
+--bg:#eef2f5;--card:#fff;--ink:#16263a;
+--mute:#5b6b7d;--line:#d5dde5;
+--acc:#1d5c8f;--due:#b3261e;--ok:#1e7a4c;
+color-scheme:light
+}
+@media(prefers-color-scheme:dark){
+:root{
+--bg:#101a26;--card:#182536;--ink:#e6edf5;
+--mute:#9fb0c3;--line:#2c3d52;
+--acc:#6fb3e8;--due:#ff8a80;--ok:#6fd6a0;
+color-scheme:dark
+}}
 *{box-sizing:border-box}
-body{margin:0;padding:20px;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+body{
+margin:0;padding:20px;background:var(--bg);
+color:var(--ink);font:15px/1.45 system-ui,sans-serif
+}
 main{max-width:1150px;margin:auto}
 h1{margin:0 0 12px;font-size:1.6rem}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 11px}
+button,select,input{
+font:inherit;color:var(--ink);background:var(--card);
+border:1px solid var(--line);border-radius:6px;padding:7px 11px
+}
 button{cursor:pointer}
-.main{background:var(--acc);border-color:var(--acc);color:var(--card)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:14px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.main{background:var(--acc);border-color:var(--acc);color:white}
+.stats{
+display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:1px;background:var(--line);border:1px solid var(--line);
+margin-bottom:14px
+}
 .stats div{background:var(--card);padding:12px}
 .stats b{display:block;font-size:1.35rem}
 .stats span{color:var(--mute)}
@@ -25,255 +49,556 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
 th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
 .due{color:var(--due);font-weight:600}
 .ok{color:var(--ok)}
-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:min(360px,92vw)}
+dialog{
+background:var(--card);color:var(--ink);
+border:1px solid var(--line);border-radius:10px;width:min(360px,92vw)
+}
 dialog label{display:block;margin-bottom:8px;color:var(--mute)}
 dialog input{width:100%}
 .note{color:var(--mute)}
 </style>
 </head>
+
 <body>
 <main>
 <h1>AH PG Rent Register</h1>
+
 <div class="bar">
-  <select id="month" aria-label="Month"></select>
-  <button class="main" id="add">Add student</button>
-  <button id="next">Start next month</button>
-  <button id="drop">Delete latest month</button>
-  <input id="search" placeholder="Search name or room" aria-label="Search">
-  <button id="csv">Download CSV</button>
-  <button id="backup">Download backup</button>
-  <button id="restore">Restore backup</button>
-  <button id="connect">Connect Google Sheet</button>
-  <button id="toSheet">Save now</button>
-  <button id="fromSheet">Load from Google Sheet</button>
-  <input type="file" id="file" accept=".json" hidden>
+<select id="month" aria-label="Month"></select>
+<button class="main" id="add">Add student</button>
+<button id="next">Start next month</button>
+<button id="drop">Delete latest month</button>
+<input id="search" placeholder="Search name or room">
+<button id="csv">Download CSV</button>
+<button id="backup">Download backup</button>
+<button id="restore">Restore backup</button>
+<button id="connect">Connect Google Sheet</button>
+<button id="toSheet">Save now</button>
+<button id="fromSheet">Load from Google Sheet</button>
+<input type="file" id="file" accept=".json" hidden>
 </div>
-<p class="note" id="sync" role="status"></p>
+
+<p class="note" id="sync" role="status">Checking Google Sheet connection...</p>
 <div class="stats" id="stats"></div>
-<div class="wrap"><table>
-<thead><tr><th>Room</th><th>Name</th><th>Rent date</th><th>Rent</th><th>Previous dues</th><th>Waiver</th><th>Received</th><th>Pending</th><th>Deposit</th><th></th></tr></thead>
+
+<div class="wrap">
+<table>
+<thead>
+<tr>
+<th>Room</th><th>Name</th><th>Rent date</th>
+<th>Rent</th><th>Previous dues</th><th>Waiver</th>
+<th>Received</th><th>Pending</th><th>Deposit</th><th></th>
+</tr>
+</thead>
 <tbody id="rows"></tbody>
-</table></div>
-<p class="note">Data is saved in this browser. Once connected, changes are also saved to your Google Sheet automatically. A negative pending amount means the student has paid in advance.</p>
+</table>
+</div>
+
+<p class="note">
+Data is saved in this browser and automatically synchronized with
+your Google Sheet when connected. A negative pending amount means
+the student has paid in advance.
+</p>
 </main>
 
 <dialog id="dlg">
 <form method="dialog" id="form">
-  <label>Room no<input name="room" required></label>
-  <label>Name<input name="name" required></label>
-  <label>Rent date<input name="date" type="date" required></label>
-  <label>Rent (₹)<input name="rent" type="number" min="0" required></label>
-  <label>Amount received (₹)<input name="received" type="number" min="0"></label>
-  <label>Waiver (₹)<input name="waiver" type="number" min="0"></label>
-  <label id="openRow">Previous dues (₹)<input name="opening" type="number"></label>
-  <label>Security deposit (₹)<input name="deposit" type="number" min="0"></label>
-  <button class="main" value="save">Save student</button>
-  <button value="cancel" formnovalidate>Cancel</button>
+<label>Room no<input name="room" required></label>
+<label>Name<input name="name" required></label>
+<label>Rent date<input name="date" type="date" required></label>
+<label>Rent (₹)<input name="rent" type="number" min="0" required></label>
+<label>Amount received (₹)<input name="received" type="number" min="0"></label>
+<label>Waiver (₹)<input name="waiver" type="number" min="0"></label>
+<label id="openRow">Previous dues (₹)<input name="opening" type="number"></label>
+<label>Security deposit (₹)<input name="deposit" type="number" min="0"></label>
+<button class="main" value="save">Save student</button>
+<button value="cancel" formnovalidate>Cancel</button>
 </form>
 </dialog>
 
 <script>
+'use strict';
+
 const KEY='rentRegister';
 const $=id=>document.getElementById(id);
+
 const now=new Date();
 const thisMonth=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+
 let data={months:{[thisMonth]:[]}};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.months)data=s}catch(e){alert('Saved data could not be read.')}
-const months=()=>Object.keys(data.months).sort();
-let current=months().at(-1), editing=null;
 
-const save=()=>{store();push()};
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('Could not save. Download a backup now.')}};
-const money=n=>'₹'+n.toLocaleString('en-IN');
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const label=m=>new Date(m+'-01T00:00').toLocaleString('en-IN',{month:'long',year:'numeric'});
-
-// Previous dues always come from the earlier month, so corrections carry forward
-function prevDues(s,m){
-  const before=months().filter(x=>x<m).reverse();
-  for(const x of before){
-    const p=data.months[x].find(r=>r.id===s.id);
-    if(p)return pending(p,x);
-  }
-  return s.opening;
+try{
+const s=JSON.parse(localStorage.getItem(KEY));
+if(s&&s.months&&Object.keys(s.months).length)data=s;
+}catch(e){
+alert('Saved data could not be read.');
 }
-const pending=(s,m)=>s.rent+prevDues(s,m)-s.waiver-s.received;
-const list=()=>[...data.months[current]].sort((a,b)=>a.room.localeCompare(b.room,undefined,{numeric:true}));
+
+const months=()=>Object.keys(data.months).sort();
+let current=months().at(-1);
+let editing=null;
+
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'
+}[c]));
+
+const label=m=>new Date(m+'-01T00:00').toLocaleString('en-IN',{
+month:'long',year:'numeric'
+});
+
+function store(){
+try{
+localStorage.setItem(KEY,JSON.stringify(data));
+}catch(e){
+alert('Could not save. Please download a backup.');
+}
+}
+
+function prevDues(s,m){
+const before=months().filter(x=>x<m).reverse();
+for(const x of before){
+const p=data.months[x].find(r=>r.id===s.id);
+if(p)return pending(p,x);
+}
+return Number(s.opening)||0;
+}
+
+const pending=(s,m)=>
+Number(s.rent||0)+prevDues(s,m)-
+Number(s.waiver||0)-Number(s.received||0);
+
+const list=()=>[...data.months[current]].sort(
+(a,b)=>String(a.room).localeCompare(String(b.room),undefined,{numeric:true})
+);
 
 function render(){
-  $('month').innerHTML=months().map(m=>`<option value="${m}" ${m===current?'selected':''}>${label(m)}</option>`).join('');
-  const all=list(), sum=f=>all.reduce((t,s)=>t+f(s),0);
-  $('stats').innerHTML=[
-    ['Students',all.length],
-    ['Rent this month',money(sum(s=>s.rent))],
-    ['Received',money(sum(s=>s.received))],
-    ['Pending',money(sum(s=>Math.max(0,pending(s,current))))],
-    ['Waived',money(sum(s=>s.waiver))],
-    ['Deposits held',money(sum(s=>s.deposit))]
-  ].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
-  const q=$('search').value.toLowerCase();
-  $('rows').innerHTML=all.filter(s=>(s.name+' '+s.room).toLowerCase().includes(q)).map(s=>{
-    const due=pending(s,current);
-    return `<tr><td>${esc(s.room)}</td><td>${esc(s.name)}</td><td>${esc(s.date)}</td><td>${money(s.rent)}</td><td>${money(prevDues(s,current))}</td><td>${money(s.waiver)}</td><td>${money(s.received)}</td><td class="${due>0?'due':'ok'}">${money(due)}</td><td>${money(s.deposit)}</td><td><button data-edit="${esc(s.id)}">Edit</button> <button data-del="${esc(s.id)}">Remove</button></td></tr>`;
-  }).join('')||'<tr><td colspan="10">No students to show. Use “Add student” to create a record.</td></tr>';
+$('month').innerHTML=months().map(m=>
+`<option value="${m}" ${m===current?'selected':''}>${label(m)}</option>`
+).join('');
+
+const all=list();
+const sum=f=>all.reduce((t,s)=>t+f(s),0);
+
+$('stats').innerHTML=[
+['Students',all.length],
+['Rent this month',money(sum(s=>s.rent))],
+['Received',money(sum(s=>s.received))],
+['Pending',money(sum(s=>Math.max(0,pending(s,current))))],
+['Waived',money(sum(s=>s.waiver))],
+['Deposits held',money(sum(s=>s.deposit))]
+].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
+
+const q=$('search').value.toLowerCase();
+
+$('rows').innerHTML=all.filter(s=>
+(s.name+' '+s.room).toLowerCase().includes(q)
+).map(s=>{
+const due=pending(s,current);
+return `<tr>
+<td>${esc(s.room)}</td>
+<td>${esc(s.name)}</td>
+<td>${esc(s.date)}</td>
+<td>${money(s.rent)}</td>
+<td>${money(prevDues(s,current))}</td>
+<td>${money(s.waiver)}</td>
+<td>${money(s.received)}</td>
+<td class="${due>0?'due':'ok'}">${money(due)}</td>
+<td>${money(s.deposit)}</td>
+<td>
+<button data-edit="${esc(s.id)}">Edit</button>
+<button data-del="${esc(s.id)}">Remove</button>
+</td>
+</tr>`;
+}).join('')||'<tr><td colspan="10">No students to show. Use Add student to create a record.</td></tr>';
+}
+
+function status(t){
+$('sync').textContent=t;
+}
+
+function nextDate(date,m){
+const [y,mo]=m.split('-').map(Number);
+const day=Math.min(Number(date.slice(8)),new Date(y,mo,0).getDate());
+return m+'-'+String(day).padStart(2,'0');
+}
+
+function save(){
+store();
+push();
 }
 
 function openForm(s){
-  editing=s;
-  const f=$('form');
-  f.reset();
-  if(s)for(const k of ['room','name','date','rent','received','waiver','opening','deposit'])f.elements[k].value=s[k];
-  else f.elements.date.value=current+'-05';
-  // Opening dues can be typed only in a student's first month
-  $('openRow').hidden=!!s&&months().some(m=>m<current&&data.months[m].some(r=>r.id===s.id));
-  $('dlg').returnValue='';
-  $('dlg').showModal();
+editing=s;
+const f=$('form');
+f.reset();
+
+if(s){
+for(const k of ['room','name','date','rent','received','waiver','opening','deposit']){
+f.elements[k].value=s[k]??0;
+}
+}else{
+f.elements.date.value=current+'-05';
+}
+
+$('openRow').hidden=!!s&&months().some(m=>
+m<current&&data.months[m].some(r=>r.id===s.id)
+);
+
+$('dlg').returnValue='';
+$('dlg').showModal();
 }
 
 $('dlg').onclose=()=>{
-  if($('dlg').returnValue!=='save')return;
-  const v=Object.fromEntries(new FormData($('form')));
-  for(const k of ['rent','received','waiver','opening','deposit'])v[k]=Number(v[k])||0;
-  if(editing)Object.assign(editing,v);
-  else{
-    const id=Date.now().toString(36);
-    data.months[current].push({id,...v});
-    months().filter(m=>m>current).forEach(m=>data.months[m].push({id,...v,date:nextDate(v.date,m),received:0,waiver:0}));
-  }
-  save();render();
-};
+if($('dlg').returnValue!=='save')return;
 
-function nextDate(date,m){
-  const [y,mo]=m.split('-').map(Number);
-  const day=Math.min(Number(date.slice(8)),new Date(y,mo,0).getDate());
-  return m+'-'+String(day).padStart(2,'0');
+const v=Object.fromEntries(new FormData($('form')));
+for(const k of ['rent','received','waiver','opening','deposit']){
+v[k]=Number(v[k])||0;
 }
+
+if(editing){
+Object.assign(editing,v);
+}else{
+const id=Date.now().toString(36);
+data.months[current].push({id,...v});
+
+months().filter(m=>m>current).forEach(m=>{
+data.months[m].push({
+id,...v,
+date:nextDate(v.date,m),
+received:0,
+waiver:0
+});
+});
+}
+
+save();
+render();
+};
 
 $('add').onclick=()=>openForm(null);
-$('month').onchange=e=>{current=e.target.value;render()};
-$('search').oninput=render;
-$('rows').onclick=e=>{
-  const {edit,del}=e.target.dataset;
-  const s=data.months[current].find(r=>r.id===(edit||del));
-  if(!s)return;
-  if(edit)return openForm(s);
-  if(!confirm(`Remove ${s.name} from ${label(current)} and later months?\nPending: ${money(pending(s,current))}\nDeposit held: ${money(s.deposit)}`))return;
-  months().filter(m=>m>=current).forEach(m=>data.months[m]=data.months[m].filter(r=>r.id!==del));
-  save();render();
-};
-$('next').onclick=()=>{
-  const last=months().at(-1);
-  const [y,mo]=last.split('-').map(Number);
-  const m=mo===12?(y+1)+'-01':y+'-'+String(mo+1).padStart(2,'0');
-  if(!confirm(`Start ${label(m)}? Students and unpaid dues will be carried forward.`))return;
-  data.months[m]=data.months[last].map(s=>({...s,date:nextDate(s.date,m),received:0,waiver:0}));
-  current=m;save();render();
-};
-$('drop').onclick=()=>{
-  const last=months().at(-1);
-  if(months().length<2||!confirm(`Delete all records for ${label(last)}?`))return;
-  delete data.months[last];
-  current=months().at(-1);save();render();
-};
 
-function download(name,text){
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([text]));
-  a.download=name;a.click();
-}
-// Leading = + - @ in text is neutralised so spreadsheets don't run it as a formula
-const cell=v=>'"'+String(v).replace(/^(?=[=+@]|-\D)/,"'").replace(/"/g,'""')+'"';
-$('csv').onclick=()=>download(`rent-${current}.csv`,'\ufeff'+[
-  ['Room','Name','Rent date','Rent','Previous dues','Waiver','Received','Pending','Deposit'],
-  ...list().map(s=>[s.room,s.name,s.date,s.rent,prevDues(s,current),s.waiver,s.received,pending(s,current),s.deposit])
-].map(r=>r.map(cell).join(',')).join('\n'));
-$('backup').onclick=()=>download(`rent-backup-${thisMonth}.json`,JSON.stringify(data));
-$('restore').onclick=()=>$('file').click();
-$('file').onchange=async e=>{
-  try{
-    const d=JSON.parse(await e.target.files[0].text());
-    if(!d.months||!Object.keys(d.months).length||!Object.values(d.months).every(Array.isArray))throw 0;
-    if(!confirm('Replace all current data with this backup?'))return;
-    data=d;current=months().at(-1);save();render();
-  }catch(err){alert('That file is not a valid backup.')}
-  finally{e.target.value=''}
-};
-
-// The script URL and password are typed once and kept in this browser, never in the code
-// Paste your web app URL between the quotes
-const SHEET_URL='https://script.google.com/macros/s/AKfycbyN3KNGsmS8xbFsXfN2A8YEMSFPuPz0MlZrP4e2lu1e_UFZkN7gGxO-DHAPDn4B_tRM/exec';
-const sheetUrl=()=>SHEET_URL||localStorage.getItem('sheetUrl');
-const status=t=>$('sync').textContent=t;
-const connected=()=>sheetUrl()&&localStorage.getItem('sheetPass');
-async function call(url,password,body){
-  const res=await fetch(url,{method:'POST',body:JSON.stringify({...body,password})});
-  const out=await res.json();
-  if(!out.ok)throw new Error(out.error);
-  return out;
-}
-function payload(){
-  const safe=v=>/^[=+@]|^-\D/.test(v)?"'"+v:v;
-  const rows=[['Month','Room','Name','Rent date','Rent','Previous dues','Waiver','Received','Pending','Deposit']];
-  months().forEach(m=>data.months[m].forEach(s=>rows.push([m,safe(s.room),safe(s.name),s.date,s.rent,prevDues(s,m),s.waiver,s.received,pending(s,m),s.deposit])));
-  return {action:'save',data,rows};
-}
-// Saves run one after another so an older save cannot land after a newer one
-let queue=Promise.resolve(), saveNo=0;
-function push(){
-  if(!connected())return status('Not connected to Google Sheet. Click “Connect Google Sheet”.');
-  const body=payload(), text=JSON.stringify(body);
-  status('Saving to Google Sheet…');
-  const mine=++saveNo;
-  localStorage.setItem('unsaved','1');
-  queue=queue.then(async()=>{
-    try{
-      await call(sheetUrl(),localStorage.getItem('sheetPass'),JSON.parse(text));
-      if(mine===saveNo)localStorage.removeItem('unsaved');
-      status('Saved to Google Sheet at '+new Date().toLocaleTimeString());
-    }catch(e){status('Not saved to Google Sheet: '+e.message+'. Click “Save now” to retry.')}
-  });
-}
-async function connect(){
-  const url=SHEET_URL||prompt('Paste your Apps Script web app URL',sheetUrl()||'');
-  const password=url&&prompt('Sheet password');
-  if(!password)return;
-  try{
-    status('Connecting…');
-    const out=await call(url,password,{action:'load'});
-    if(out.data&&!confirm('The sheet already has data. Replace the data on this device with it?'))return status('Not connected. Nothing was changed.');
-    localStorage.setItem('sheetUrl',url);localStorage.setItem('sheetPass',password);
-    if(out.data){data=out.data;current=months().at(-1);store();render();status('Connected and loaded from Google Sheet.')}
-    else push();
-  }catch(e){status('Could not connect: '+e.message)}
-}
-$('connect').onclick=connect;
-$('toSheet').onclick=()=>connected()?push():connect();
-$('fromSheet').onclick=async()=>{
-  if(!connected())return connect();
-  try{
-    await queue;
-    const out=await call(sheetUrl(),localStorage.getItem('sheetPass'),{action:'load'});
-    if(!out.data)return status('The sheet has no saved data yet.');
-    if(!confirm('Replace the data on this device with the sheet data?'))return;
-    data=out.data;current=months().at(-1);store();render();status('Loaded from Google Sheet.');
-  }catch(e){status('Not loaded: '+e.message)}
-};
-// Runs each time the page opens. Editing is locked until the sheet has loaded
-async function openSheet(){
-  if(!connected())return status('Not connected to Google Sheet.');
-  if(localStorage.getItem('unsaved')&&confirm('Some changes on this device were not saved to the sheet. OK: save them to the sheet. Cancel: discard them and load the sheet.'))return push();
-  document.querySelector('main').inert=true;
-  status('Loading from Google Sheet…');
-  try{
-    const out=await call(sheetUrl(),localStorage.getItem('sheetPass'),{action:'load'});
-    if(out.data){data=out.data;current=months().at(-1);store();render()}
-    localStorage.removeItem('unsaved');
-    status('Loaded latest data from Google Sheet.');
-  }catch(e){status('Could not load from Google Sheet: '+e.message+'. Showing the copy on this device. Reload before editing.')}
-  finally{document.querySelector('main').inert=false}
-}
-openSheet();
+$('month').onchange=e=>{
+current=e.target.value;
 render();
+};
+
+$('search').oninput=render;
+
+$('rows').onclick=e=>{
+const {edit,del}=e.target.dataset;
+const s=data.months[current].find(r=>r.id===(edit||del));
+if(!s)return;
+
+if(edit)return openForm(s);
+
+if(!confirm(
+`Remove ${s.name} from ${label(current)} and later months?\n`+
+`Pending: ${money(pending(s,current))}\n`+
+`Deposit held: ${money(s.deposit)}`
+))return;
+
+months().filter(m=>m>=current).forEach(m=>{
+data.months[m]=data.months[m].filter(r=>r.id!==del);
+});
+
+save();
+render();
+};
+
+$('next').onclick=()=>{
+const last=months().at(-1);
+const [y,mo]=last.split('-').map(Number);
+const m=mo===12?(y+1)+'-01':y+'-'+String(mo+1).padStart(2,'0');
+
+if(data.months[m]){
+return alert('This month already exists.');
+}
+
+if(!confirm(`Start ${label(m)}? Students and unpaid dues will be carried forward.`))return;
+
+data.months[m]=data.months[last].map(s=>({
+...s,
+date:nextDate(s.date,m),
+received:0,
+waiver:0
+}));
+
+current=m;
+save();
+render();
+};
+
+$('drop').onclick=()=>{
+const last=months().at(-1);
+if(months().length<2||!confirm(`Delete all records for ${label(last)}?`))return;
+
+delete data.months[last];
+current=months().at(-1);
+save();
+render();
+};
+
+// CSV AND BACKUP
+
+function download(name,content){
+const a=document.createElement('a');
+const url=URL.createObjectURL(new Blob([content]));
+a.href=url;
+a.download=name;
+a.click();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+const cell=v=>'"'+String(v).replace(/^(?=[=+@]|-\D)/,"'").replace(/"/g,'""')+'"';
+
+$('csv').onclick=()=>{
+download(`rent-${current}.csv`,'\ufeff'+[
+['Room','Name','Rent date','Rent','Previous dues','Waiver','Received','Pending','Deposit'],
+...list().map(s=>[
+s.room,s.name,s.date,s.rent,prevDues(s,current),
+s.waiver,s.received,pending(s,current),s.deposit
+])
+].map(r=>r.map(cell).join(',')).join('\n'));
+};
+
+$('backup').onclick=()=>{
+download(`rent-backup-${thisMonth}.json`,JSON.stringify(data));
+};
+
+$('restore').onclick=()=>$('file').click();
+
+$('file').onchange=async e=>{
+try{
+if(!e.target.files[0])return;
+const d=JSON.parse(await e.target.files[0].text());
+
+if(!d.months||!Object.keys(d.months).length||
+!Object.values(d.months).every(Array.isArray))throw new Error();
+
+if(!confirm('Replace all current data with this backup?'))return;
+
+data=d;
+current=months().at(-1);
+save();
+render();
+
+}catch(err){
+alert('That file is not a valid backup.');
+}finally{
+e.target.value='';
+}
+};
+
+// GOOGLE SHEET CONFIGURATION
+
+const SHEET_URL='https://script.google.com/macros/s/AKfycbyN3KNGsmS8xbFsXfN2A8YEMSFPuPz0MlZrP4e2lu1e_UFZkN7gGxO-DHAPDn4B_tRM/exec';
+
+const sheetUrl=()=>SHEET_URL||localStorage.getItem('sheetUrl');
+const sheetPassword=()=>localStorage.getItem('sheetPass');
+const connected=()=>Boolean(sheetUrl()&&sheetPassword());
+
+async function call(url,password,body){
+const res=await fetch(url,{
+method:'POST',
+body:JSON.stringify({...body,password})
+});
+
+if(!res.ok)throw new Error('HTTP error '+res.status);
+
+const out=await res.json();
+if(!out.ok)throw new Error(out.error||'Google Sheet error');
+
+return out;
+}
+
+function payload(){
+const safe=v=>/^[=+@]|^-\D/.test(String(v))?"'"+v:v;
+
+const rows=[[
+'Month','Room','Name','Rent date','Rent',
+'Previous dues','Waiver','Received','Pending','Deposit'
+]];
+
+months().forEach(m=>{
+data.months[m].forEach(s=>{
+rows.push([
+m,safe(s.room),safe(s.name),s.date,
+s.rent,prevDues(s,m),s.waiver,s.received,
+pending(s,m),s.deposit
+]);
+});
+});
+
+return {action:'save',data,rows};
+}
+
+// AUTOMATIC GOOGLE SHEET SAVE QUEUE
+
+let queue=Promise.resolve();
+let saveNo=0;
+
+function push(){
+if(!connected()){
+status('Not connected. Click Connect Google Sheet.');
+return queue;
+}
+
+const mine=++saveNo;
+const body=JSON.stringify(payload());
+const url=sheetUrl();
+const password=sheetPassword();
+
+localStorage.setItem('unsaved','1');
+status('Saving to Google Sheet...');
+
+queue=queue.then(async()=>{
+try{
+await call(url,password,JSON.parse(body));
+
+if(mine===saveNo){
+localStorage.removeItem('unsaved');
+status('Successfully saved to Google Sheet at '+new Date().toLocaleTimeString());
+}
+}catch(e){
+status('Google Sheet save failed: '+e.message+'. Click Save now to retry.');
+}
+});
+
+return queue;
+}
+
+// CONNECT: ASK FOR PASSWORD ONLY IF NOT ALREADY STORED
+
+async function connect(){
+const url=sheetUrl();
+if(!url){
+status('Google Sheet URL is missing.');
+return;
+}
+
+let password=sheetPassword();
+
+if(!password){
+password=prompt('Enter your Google Sheet password');
+if(!password)return;
+}
+
+try{
+status('Connecting to Google Sheet...');
+
+const out=await call(url,password,{action:'load'});
+
+localStorage.setItem('sheetUrl',url);
+localStorage.setItem('sheetPass',password);
+
+if(out.data){
+if(!confirm('The sheet already has data. Replace the data on this device with it?')){
+status('Connected. Local data was kept.');
+return;
+}
+
+data=out.data;
+current=months().at(-1);
+store();
+render();
+localStorage.removeItem('unsaved');
+status('Connected and loaded from Google Sheet.');
+}else{
+status('Connected. Uploading local records...');
+push();
+}
+
+}catch(e){
+status('Connection failed: '+e.message);
+}
+}
+
+$('connect').onclick=connect;
+
+$('toSheet').onclick=()=>{
+if(connected())push();
+else connect();
+};
+
+$('fromSheet').onclick=async()=>{
+if(!connected())return connect();
+
+try{
+await queue;
+
+const out=await call(sheetUrl(),sheetPassword(),{action:'load'});
+
+if(!out.data){
+status('The Google Sheet has no saved data.');
+return;
+}
+
+if(!confirm('Replace local data with Google Sheet data?'))return;
+
+data=out.data;
+current=months().at(-1);
+store();
+localStorage.removeItem('unsaved');
+render();
+
+status('Latest records loaded from Google Sheet.');
+
+}catch(e){
+status('Load failed: '+e.message);
+}
+};
+
+// AUTOMATIC LOAD WHEN WEBSITE OPENS
+
+async function openSheet(){
+if(!connected()){
+status('Not connected. Click Connect Google Sheet once.');
+return;
+}
+
+if(localStorage.getItem('unsaved')){
+if(confirm('Unsaved changes were found on this device.\n\nOK = Save these changes to Google Sheet.\nCancel = Load data from Google Sheet.')){
+await push();
+return;
+}
+}
+
+document.querySelector('main').inert=true;
+status('Loading latest records from Google Sheet...');
+
+try{
+const out=await call(sheetUrl(),sheetPassword(),{action:'load'});
+
+if(out.data){
+if(!out.data.months||!Object.keys(out.data.months).length||
+!Object.values(out.data.months).every(Array.isArray)){
+throw new Error('Invalid data received from Google Sheet.');
+}
+
+data=out.data;
+current=months().at(-1);
+store();
+render();
+}
+
+localStorage.removeItem('unsaved');
+status('Successfully loaded latest Google Sheet records.');
+
+}catch(e){
+status('Could not load Google Sheet: '+e.message+'. Local copy is displayed. Do not edit until synchronization is restored.');
+}finally{
+document.querySelector('main').inert=false;
+}
+}
+
+// INITIALISE
+
+render();
+openSheet();
+
 </script>
 </body>
 </html>
