@@ -1,125 +1,215 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <base target="_top">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PG Rent Manager</title>
-  <style>
-    :root{--navy:#172554;--blue:#2563eb;--bg:#f3f6fb;--line:#e5eaf2;--muted:#64748b;--green:#15803d;--red:#b91c1c}
-    *{box-sizing:border-box}body{margin:0;font:14px/1.45 Arial,sans-serif;background:var(--bg);color:#172033}
-    header{background:var(--navy);color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-    header h1{font-size:21px;margin:0}header small{opacity:.8}
-    main{max-width:1280px;margin:22px auto;padding:0 16px}
-    nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-    button,.btn{border:0;border-radius:8px;padding:10px 14px;background:var(--blue);color:white;cursor:pointer;font-weight:600}
-    button.secondary{background:#e2e8f0;color:#1e293b}button.danger{background:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
-    .tab.active{background:var(--navy);color:white}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #0f172a08}
-    .hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-    .stat{padding:16px;border-radius:10px;background:#f8fafc;border:1px solid var(--line)}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:24px;margin-top:5px}
-    .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;min-width:150px;flex:1}
-    label{font-size:12px;font-weight:700;color:#475569}input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;font:inherit}
-    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.tablewrap{overflow:auto;margin-top:14px}
-    table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
-    th{background:#f8fafc;color:#475569;font-size:12px}td .mini{padding:6px 9px;font-size:12px}
-    .muted{color:var(--muted)}.message{padding:10px 12px;border-radius:8px;margin:10px 0;background:#eff6ff;color:#1d4ed8}
-    .error{background:#fef2f2;color:#991b1b}.section-title{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
-    .section-title h2{margin:0;font-size:18px}.right{margin-left:auto}
-    @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.grid{grid-template-columns:1fr}header{padding:16px}}
-    @media print{header,nav,.no-print,button{display:none!important}body{background:#fff}.panel{box-shadow:none;border:0;padding:0}main{margin:0;max-width:none}.hidden{display:block!important}}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rent Management</title>
+<style>
+:root{--saffron:#ff9933;--green:#138808;--red:#c62828;--ink:#222;--muted:#666;--line:#e5e5e5}
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f5f5f5;margin:0;padding:16px;color:var(--ink)}
+.container{max-width:1250px;margin:auto}.card,.summary-box{background:#fff;padding:20px;border-radius:10px;margin-bottom:18px;box-shadow:0 2px 8px #00000012}
+h1{font-size:1.5rem;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;margin:0 0 18px}h2{font-size:1.15rem;margin:0 0 16px}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.summary-box{margin:0;text-align:center}.summary-box h3{font-size:13px;color:var(--muted);margin:0 0 8px}.summary-box strong{font-size:1.45rem}
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:13px;font-weight:bold;color:#555}
+input{width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;font-size:15px;background:white}
+button{border:0;border-radius:6px;padding:11px 16px;font-size:14px;cursor:pointer;background:var(--green);color:white}
+button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.secondary{background:#555}.light{background:#eee;color:#222}.edit-btn{background:#1769aa;padding:7px 10px}.delete-btn{background:#c62828;padding:7px 10px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:1050px}th,td{border:1px solid var(--line);padding:9px;text-align:left;font-size:13px;white-space:nowrap}th{background:var(--saffron);color:white}td.num{text-align:right}.pending{color:var(--red);font-weight:bold}.paid{color:var(--green);font-weight:bold}
+.toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:12px}.status{font-size:13px;color:var(--muted);margin:8px 0}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:8px;color:white;background:#333;display:none;z-index:5;max-width:90%;text-align:center}.toast.success{background:var(--green)}.toast.error{background:var(--red)}.form-note{font-size:12px;color:var(--muted);margin-top:10px}
+@media(max-width:800px){.summary{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){body{padding:9px}.card{padding:14px}.form-grid,.toolbar{grid-template-columns:1fr}.summary-box{padding:14px}.summary-box strong{font-size:1.2rem}}
+</style>
 </head>
 <body>
-<header><div><h1>PG / Hostel Rent Manager</h1><small>Students · Monthly rent · Deposits · Receipts</small></div><div id="status">Connecting…</div></header>
-<main>
-  <nav class="no-print">
-    <button class="tab active" data-tab="dashboard">Dashboard</button>
-    <button class="tab secondary" data-tab="students">Students</button>
-    <button class="tab secondary" data-tab="rent">Rent entries</button>
-    <button class="tab secondary" data-tab="payments">Payment history</button>
-  </nav>
-  <div id="notice" class="message hidden"></div>
-
-  <section id="dashboard" class="view">
-    <div class="panel">
-      <div class="section-title"><h2>Monthly dashboard</h2><div class="row no-print"><div class="field"><label>Month</label><input type="month" id="dashMonth"></div><button onclick="loadDashboard()">Refresh</button><button class="secondary" onclick="window.print()">Print / PDF</button><button class="secondary" onclick="exportExcel()">Export Excel</button></div></div>
+<div class="container">
+  <div class="card">
+    <h1>🏠 Rent Management</h1>
+    <p class="sub">Manage monthly rent, collections, outstanding dues and security deposits.</p>
+    <div class="summary">
+      <div class="summary-box"><h3>Total Rent + Previous Dues</h3><strong id="totalDue">₹0.00</strong></div>
+      <div class="summary-box"><h3>Amount Received</h3><strong id="totalReceived">₹0.00</strong></div>
+      <div class="summary-box"><h3>Amount Pending</h3><strong id="totalPending">₹0.00</strong></div>
+      <div class="summary-box"><h3>Security Deposits</h3><strong id="totalDeposit">₹0.00</strong></div>
     </div>
-    <div class="grid" id="stats"></div>
-    <div class="panel"><h2>Monthly rent status</h2><div class="tablewrap"><table><thead><tr><th>Student</th><th>Room</th><th>Rent due</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody id="dashRows"></tbody></table></div></div>
-  </section>
+  </div>
 
-  <section id="students" class="view hidden">
-    <div class="panel">
-      <div class="section-title"><h2>Student records</h2><button class="secondary no-print" onclick="clearStudentForm()">New student</button></div>
-      <form id="studentForm" onsubmit="saveStudent(event)">
-        <input type="hidden" id="s_id">
-        <div class="row">
-          <div class="field"><label>Student name *</label><input id="s_name" required></div>
-          <div class="field"><label>Phone</label><input id="s_phone"></div>
-          <div class="field"><label>Room / Bed</label><input id="s_room"></div>
-          <div class="field"><label>Monthly rent (₹) *</label><input id="s_rent" type="number" min="0" required></div>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <div class="field"><label>Joining date</label><input id="s_join" type="date"></div>
-          <div class="field"><label>Security deposit (₹)</label><input id="s_deposit" type="number" min="0" value="0"></div>
-          <div class="field"><label>Deposit received (₹)</label><input id="s_depositPaid" type="number" min="0" value="0"></div>
-          <div class="field"><label>Status</label><select id="s_status"><option>Active</option><option>Vacated</option></select></div>
-        </div>
-        <div class="actions no-print"><button type="submit">Save student</button><button type="button" class="secondary" onclick="clearStudentForm()">Clear</button></div>
-      </form>
+  <div class="card" id="formCard">
+    <h2 id="formTitle">➕ Add Rent Record</h2>
+    <input type="hidden" id="rowIndex">
+    <div class="form-grid">
+      <div class="field"><label for="roomNo">Room No.</label><input id="roomNo" type="text" placeholder="e.g. 101" required></div>
+      <div class="field"><label for="rentDate">Rent Date / Month</label><input id="rentDate" type="date" required></div>
+      <div class="field"><label for="tenantName">Name</label><input id="tenantName" type="text" placeholder="Tenant name" required></div>
+      <div class="field"><label for="rentAmount">Rent Amount (₹)</label><input id="rentAmount" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label for="amountReceived">Amount Received (₹)</label><input id="amountReceived" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label for="waiver">Waiver (₹)</label><input id="waiver" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label for="previousDues">Previous Month Dues (₹)</label><input id="previousDues" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label for="securityDeposit">Security Deposit (₹)</label><input id="securityDeposit" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label>Amount Pending (₹)</label><input id="amountPending" type="text" value="₹0.00" readonly></div>
     </div>
-    <div class="panel"><h2>All students</h2><div class="tablewrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Room</th><th>Rent</th><th>Deposit required</th><th>Deposit received</th><th>Status</th><th class="no-print">Actions</th></tr></thead><tbody id="studentRows"></tbody></table></div></div>
-  </section>
+    <p class="form-note">Pending = Rent Amount + Previous Month Dues − Amount Received − Waiver. Security deposit is tracked separately.</p>
+    <div class="actions">
+      <button id="saveBtn" onclick="saveRecord()">Save Record</button>
+      <button class="secondary" type="button" onclick="resetForm()">Clear Form</button>
+      <button class="light" type="button" onclick="loadRecords()">↻ Refresh Data</button>
+    </div>
+  </div>
 
-  <section id="rent" class="view hidden">
-    <div class="panel"><h2>Create monthly rent entry</h2>
-      <form id="rentForm" onsubmit="createRent(event)">
-        <div class="row"><div class="field"><label>Student *</label><select id="r_student" required></select></div><div class="field"><label>Rent month *</label><input id="r_month" type="month" required></div><div class="field"><label>Rent due (₹) *</label><input id="r_amount" type="number" min="0" required></div><div class="field"><label>Due date</label><input id="r_due" type="date"></div></div>
-        <div class="actions no-print"><button type="submit">Create rent entry</button></div>
-      </form>
+  <div class="card">
+    <h2>📋 Rent Records</h2>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search room or tenant..." oninput="renderTable()">
+      <input id="monthFilter" type="month" onchange="renderTable()" aria-label="Filter by month">
+      <input id="roomFilter" type="text" placeholder="Filter by room" oninput="renderTable()">
     </div>
-    <div class="panel"><h2>Rent entries</h2><div class="tablewrap"><table><thead><tr><th>Month</th><th>Student</th><th>Room</th><th>Due</th><th>Paid</th><th>Balance</th><th>Due date</th><th>Status</th></tr></thead><tbody id="rentRows"></tbody></table></div></div>
-  </section>
-
-  <section id="payments" class="view hidden">
-    <div class="panel"><h2>Record a payment</h2>
-      <form id="paymentForm" onsubmit="recordPayment(event)">
-        <div class="row"><div class="field"><label>Student *</label><select id="p_student" required></select></div><div class="field"><label>Payment type</label><select id="p_type"><option>Rent</option><option>Security Deposit</option><option>Other</option></select></div><div class="field"><label>Rent entry (for rent payment)</label><select id="p_rent"><option value="">Select rent entry</option></select></div><div class="field"><label>Amount (₹) *</label><input id="p_amount" type="number" min="1" required></div></div>
-        <div class="row" style="margin-top:10px"><div class="field"><label>Payment date</label><input id="p_date" type="date" required></div><div class="field"><label>Mode</label><select id="p_mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Card</option><option>Other</option></select></div><div class="field"><label>Reference / Note</label><input id="p_note"></div></div>
-        <div class="actions no-print"><button type="submit">Save payment</button></div>
-      </form>
+    <div class="status" id="status">Connecting to Google Sheets...</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Room No.</th><th>Rent Date</th><th>Name</th><th>Rent Amount</th>
+          <th>Amount Received</th><th>Amount Pending</th><th>Waiver</th>
+          <th>Previous Month Dues</th><th>Security Deposit</th><th>Action</th>
+        </tr></thead>
+        <tbody id="recordsBody"><tr><td colspan="10">Loading records...</td></tr></tbody>
+      </table>
     </div>
-    <div class="panel"><h2>Payment history</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Student</th><th>Type</th><th>Rent month</th><th>Amount</th><th>Mode</th><th>Reference / Note</th></tr></thead><tbody id="paymentRows"></tbody></table></div></div>
-  </section>
-</main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 <script>
-  let students=[], rents=[], payments=[];
-  const $ = id => document.getElementById(id);
-  const money = n => '₹' + Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
-  const today = new Date().toISOString().slice(0,10);
-  const monthNow = today.slice(0,7);
-  $('dashMonth').value=monthNow; $('r_month').value=monthNow; $('p_date').value=today;
-  function call(fn,args,success){$('status').textContent='Working…';google.script.run.withSuccessHandler(res=>{ $('status').textContent='Connected'; if(res&&res.error){show(res.error,true);return;} success(res); }).withFailureHandler(err=>{ $('status').textContent='Error';show(err.message||String(err),true); })[fn](...(args||[]));}
-  function show(msg,error=false){$('notice').textContent=msg;$('notice').className='message'+(error?' error':'');setTimeout(()=>$('notice').classList.add('hidden'),5000);}
-  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>{x.classList.remove('active');x.classList.add('secondary')});b.classList.add('active');b.classList.remove('secondary');document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));$(b.dataset.tab).classList.remove('hidden');}));
-  function refreshAll(){call('getAppData',[],data=>{students=data.students||[];rents=data.rents||[];payments=data.payments||[];renderAll();loadDashboard();});}
-  function renderAll(){renderStudents();renderRent();renderPayments();fillStudentSelects();}
-  function fillStudentSelects(){['r_student','p_student'].forEach(id=>$(id).innerHTML='<option value="">Select student</option>'+students.filter(s=>s.status==='Active').map(s=>`<option value="${esc(s.id)}">${esc(s.name)}${s.room?' — '+esc(s.room):''}</option>`).join(''));fillRentSelect();}
-  function fillRentSelect(){const sid=$('p_student').value;const list=rents.filter(r=>r.studentId===sid);$('p_rent').innerHTML='<option value="">Select rent entry</option>'+list.map(r=>`<option value="${esc(r.id)}">${esc(r.month)} — ${money(r.amount)} (balance ${money(r.balance)})</option>`).join('');}
-  $('p_student').addEventListener('change',fillRentSelect);
-  $('r_student').addEventListener('change',()=>{let s=students.find(x=>x.id===$('r_student').value);if(s)$('r_amount').value=s.rent;});
-  $('p_type').addEventListener('change',()=>{$('p_rent').disabled=$('p_type').value!=='Rent';});
-  function renderStudents(){$('studentRows').innerHTML=students.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.phone)}</td><td>${esc(s.room)}</td><td>${money(s.rent)}</td><td>${money(s.securityDeposit)}</td><td>${money(s.depositPaid)}</td><td>${esc(s.status)}</td><td class="no-print"><button class="mini secondary" onclick="editStudent('${esc(s.id)}')">Edit</button></td></tr>`).join('')||'<tr><td colspan="8">No students added.</td></tr>';}
-  function renderRent(){$('rentRows').innerHTML=rents.map(r=>{let s=students.find(x=>x.id===r.studentId)||{};return `<tr><td>${esc(r.month)}</td><td>${esc(s.name||r.studentName)}</td><td>${esc(s.room||'')}</td><td>${money(r.amount)}</td><td>${money(r.paid)}</td><td>${money(r.balance)}</td><td>${esc(r.dueDate)}</td><td>${esc(r.status)}</td></tr>`}).join('')||'<tr><td colspan="8">No rent entries.</td></tr>';}
-  function renderPayments(){$('paymentRows').innerHTML=payments.map(p=>`<tr><td>${esc(p.date)}</td><td>${esc(p.studentName)}</td><td>${esc(p.type)}</td><td>${esc(p.month||'—')}</td><td>${money(p.amount)}</td><td>${esc(p.mode)}</td><td>${esc(p.note)}</td></tr>`).join('')||'<tr><td colspan="7">No payments recorded.</td></tr>';}
-  function clearStudentForm(){$('studentForm').reset();$('s_id').value='';$('s_deposit').value=0;$('s_depositPaid').value=0;}
-  function editStudent(id){let s=students.find(x=>x.id===id);if(!s)return;[['s_id','id'],['s_name','name'],['s_phone','phone'],['s_room','room'],['s_rent','rent'],['s_join','joiningDate'],['s_deposit','securityDeposit'],['s_depositPaid','depositPaid'],['s_status','status']].forEach(([a,b])=>$(a).value=s[b]??'');document.querySelector('[data-tab="students"]').click();window.scrollTo(0,0);}
-  function saveStudent(e){e.preventDefault();let data={id:$('s_id').value,name:$('s_name').value.trim(),phone:$('s_phone').value,room:$('s_room').value,rent:Number($('s_rent').value),joiningDate:$('s_join').value,securityDeposit:Number($('s_deposit').value||0),depositPaid:Number($('s_depositPaid').value||0),status:$('s_status').value};call('saveStudent',[data],()=>{show('Student saved.');clearStudentForm();refreshAll();});}
-  function createRent(e){e.preventDefault();let data={studentId:$('r_student').value,month:$('r_month').value,amount:Number($('r_amount').value),dueDate:$('r_due').value};call('createRentEntry',[data],()=>{show('Rent entry created.');$('rentForm').reset();$('r_month').value=monthNow;refreshAll();});}
-  function recordPayment(e){e.preventDefault();let data={studentId:$('p_student').value,type:$('p_type').value,rentId:$('p_rent').value,amount:Number($('p_amount').value),date:$('p_date').value,mode:$('p_mode').value,note:$('p_note').value};call('recordPayment',[data],()=>{show('Payment recorded.');$('paymentForm').reset();$('p_date').value=today;refreshAll();});}
-  function loadDashboard(){call('getMonthlyDashboard',[$('dashMonth').value],d=>{let cards=[['Active students',d.activeStudents],['Rent due',money(d.totalDue)],['Rent collected',money(d.totalPaid)],['Outstanding',money(d.balance)],['Security deposits received',money(d.deposits)],['Other payments',money(d.otherPayments)]];$('stats').innerHTML=cards.map(c=>`<div class="stat"><span>${c[0]}</span><strong>${c[1]}</strong></div>`).join('');$('dashRows').innerHTML=d.rows.map(r=>`<tr><td>${esc(r.studentName)}</td><td>${esc(r.room)}</td><td>${money(r.due)}</td><td>${money(r.paid)}</td><td>${money(r.balance)}</td><td>${esc(r.status)}</td></tr>`).join('')||'<tr><td colspan="6">No active students.</td></tr>';});}
-  function exportExcel(){call('exportWorkbook',[],res=>{let a=document.createElement('a');a.href='data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,'+res.base64;a.download=res.filename||'PG_Rent_Manager.xlsx';a.click();});}
-  function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  refreshAll();
+/*
+  IMPORTANT: Paste your deployed Google Apps Script Web App URL below.
+  It should end in /exec.
+*/
+const SHEET_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+let records = [];
+
+const $ = id => document.getElementById(id);
+const money = value => "₹" + (Number(value) || 0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const number = id => Math.max(0, Number($(id).value) || 0);
+function pendingOf(r){
+  return (Number(r.rentAmount)||0) + (Number(r.previousDues)||0) -
+         (Number(r.amountReceived)||0) - (Number(r.waiver)||0);
+}
+function showToast(message,type="info"){
+  const t=$("toast");t.textContent=message;t.className="toast "+type;t.style.display="block";
+  clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.style.display="none",3500);
+}
+function setStatus(message){$("status").textContent=message;}
+function apiReady(){
+  if(!SHEET_URL || SHEET_URL.includes("PASTE_YOUR")){
+    showToast("Add your Apps Script Web App URL in the HTML first.","error");
+    setStatus("Setup required: add the Apps Script Web App URL in this file.");
+    return false;
+  }
+  return true;
+}
+function formData(){
+  return {
+    roomNo:$("roomNo").value.trim(),
+    rentDate:$("rentDate").value,
+    name:$("tenantName").value.trim(),
+    rentAmount:number("rentAmount"),
+    amountReceived:number("amountReceived"),
+    waiver:number("waiver"),
+    previousDues:number("previousDues"),
+    securityDeposit:number("securityDeposit")
+  };
+}
+function updatePendingPreview(){
+  const r=formData();$("amountPending").value=money(pendingOf(r));
+}
+["rentAmount","amountReceived","waiver","previousDues"].forEach(id=>$(id).addEventListener("input",updatePendingPreview));
+
+async function request(payload){
+  const response=await fetch(SHEET_URL,{
+    method:"POST",
+    redirect:"follow",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify(payload)
+  });
+  const text=await response.text();
+  let result;
+  try{result=JSON.parse(text)}catch(e){throw new Error("Unexpected response from Apps Script. Check deployment access and URL.");}
+  if(!response.ok || result.status==="error") throw new Error(result.message||"Google Sheets request failed.");
+  return result;
+}
+async function loadRecords(){
+  if(!apiReady())return;
+  setStatus("Loading records...");
+  try{
+    const response=await fetch(SHEET_URL+"?action=list",{redirect:"follow"});
+    const data=await response.json();
+    if(data.status==="error")throw new Error(data.message||"Could not load records.");
+    records=data.records||[];
+    renderTable();renderSummary();
+    setStatus(records.length+" record(s) loaded from Google Sheets.");
+  }catch(err){setStatus("Could not load data: "+err.message);showToast(err.message,"error");}
+}
+async function saveRecord(){
+  if(!apiReady())return;
+  const r=formData();
+  if(!r.roomNo||!r.rentDate||!r.name){showToast("Please enter Room No., Rent Date and Name.","error");return;}
+  if(r.amountReceived>r.rentAmount+r.previousDues){showToast("Received amount is greater than rent plus previous dues. Please check.","error");return;}
+  const rowIndex=$("rowIndex").value;
+  const payload={action:rowIndex?"update":"add",record:r};
+  if(rowIndex)payload.rowIndex=Number(rowIndex);
+  $("saveBtn").disabled=true;$("saveBtn").textContent="Saving...";
+  try{
+    const result=await request(payload);
+    showToast(rowIndex?"Record updated successfully.":"Record added successfully.","success");
+    resetForm();await loadRecords();
+  }catch(err){showToast(err.message,"error");}
+  finally{$("saveBtn").disabled=false;$("saveBtn").textContent="Save Record";}
+}
+function editRecord(rowIndex){
+  const r=records.find(x=>Number(x.rowIndex)===Number(rowIndex));if(!r)return;
+  $("rowIndex").value=r.rowIndex;
+  $("roomNo").value=r.roomNo||"";$("rentDate").value=r.rentDate||"";
+  $("tenantName").value=r.name||"";
+  $("rentAmount").value=r.rentAmount||0;$("amountReceived").value=r.amountReceived||0;
+  $("waiver").value=r.waiver||0;$("previousDues").value=r.previousDues||0;
+  $("securityDeposit").value=r.securityDeposit||0;
+  $("formTitle").textContent="✏️ Edit Rent Record";
+  $("saveBtn").textContent="Update Record";updatePendingPreview();
+  $("formCard").scrollIntoView({behavior:"smooth"});
+}
+function resetForm(){
+  $("rowIndex").value="";["roomNo","rentDate","tenantName"].forEach(id=>$(id).value="");
+  ["rentAmount","amountReceived","waiver","previousDues","securityDeposit"].forEach(id=>$(id).value=0);
+  $("formTitle").textContent="➕ Add Rent Record";$("saveBtn").textContent="Save Record";updatePendingPreview();
+}
+function renderTable(){
+  const search=$("search").value.trim().toLowerCase(),month=$("monthFilter").value,room=$("roomFilter").value.trim().toLowerCase();
+  const filtered=records.filter(r=>{
+    const hay=(String(r.roomNo)+" "+String(r.name)).toLowerCase();
+    return (!search||hay.includes(search))&&(!room||String(r.roomNo).toLowerCase().includes(room))&&(!month||String(r.rentDate).slice(0,7)===month);
+  });
+  const body=$("recordsBody");
+  if(!filtered.length){body.innerHTML='<tr><td colspan="10">No matching rent records found.</td></tr>';return;}
+  body.innerHTML=filtered.map(r=>{
+    const p=pendingOf(r);
+    return `<tr>
+      <td>${escapeHtml(r.roomNo)}</td><td>${escapeHtml(r.rentDate)}</td><td>${escapeHtml(r.name)}</td>
+      <td class="num">${money(r.rentAmount)}</td><td class="num">${money(r.amountReceived)}</td>
+      <td class="num ${p>0?"pending":"paid"}">${money(p)}</td><td class="num">${money(r.waiver)}</td>
+      <td class="num">${money(r.previousDues)}</td><td class="num">${money(r.securityDeposit)}</td>
+      <td><button class="edit-btn" onclick="editRecord(${Number(r.rowIndex)})">Edit</button></td>
+    </tr>`;
+  }).join("");
+}
+function renderSummary(){
+  const totalDue=records.reduce((s,r)=>s+(Number(r.rentAmount)||0)+(Number(r.previousDues)||0),0);
+  const received=records.reduce((s,r)=>s+(Number(r.amountReceived)||0),0);
+  const pending=records.reduce((s,r)=>s+pendingOf(r),0);
+  const deposit=records.reduce((s,r)=>s+(Number(r.securityDeposit)||0),0);
+  $("totalDue").textContent=money(totalDue);$("totalReceived").textContent=money(received);
+  $("totalPending").textContent=money(pending);$("totalDeposit").textContent=money(deposit);
+}
+function escapeHtml(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+loadRecords();
 </script>
 </body>
 </html>
