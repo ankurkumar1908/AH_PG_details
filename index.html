@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rent Management</title>
+<style>
+:root{--saffron:#ff9933;--green:#138808;--red:#c62828;--ink:#222;--muted:#666;--line:#e5e5e5}
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f5f5f5;margin:0;padding:16px;color:var(--ink)}
+.container{max-width:1250px;margin:auto}.card,.summary-box{background:#fff;padding:20px;border-radius:10px;margin-bottom:18px;box-shadow:0 2px 8px #00000012}
+h1{font-size:1.5rem;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;margin:0 0 18px}h2{font-size:1.15rem;margin:0 0 16px}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.summary-box{margin:0;text-align:center}.summary-box h3{font-size:13px;color:var(--muted);margin:0 0 8px}.summary-box strong{font-size:1.45rem}
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:13px;font-weight:bold;color:#555}
+input{width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;font-size:15px;background:white}
+button{border:0;border-radius:6px;padding:11px 16px;font-size:14px;cursor:pointer;background:var(--green);color:white}
+button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.secondary{background:#555}.light{background:#eee;color:#222}.edit-btn{background:#1769aa;padding:7px 10px}.delete-btn{background:#c62828;padding:7px 10px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:1050px}th,td{border:1px solid var(--line);padding:9px;text-align:left;font-size:13px;white-space:nowrap}th{background:var(--saffron);color:white}td.num{text-align:right}.pending{color:var(--red);font-weight:bold}.paid{color:var(--green);font-weight:bold}
+.toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:12px}.status{font-size:13px;color:var(--muted);margin:8px 0}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:8px;color:white;background:#333;display:none;z-index:5;max-width:90%;text-align:center}.toast.success{background:var(--green)}.toast.error{background:var(--red)}.form-note{font-size:12px;color:var(--muted);margin-top:10px}
+@media(max-width:800px){.summary{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){body{padding:9px}.card{padding:14px}.form-grid,.toolbar{grid-template-columns:1fr}.summary-box{padding:14px}.summary-box strong{font-size:1.2rem}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>🏠 Rent Management</h1>
+    <p class="sub">Manage monthly rent, collections, outstanding dues and security deposits.</p>
+    <div class="summary">
+      <div class="summary-box"><h3>Total Rent + Previous Dues</h3><strong id="totalDue">₹0.00</strong></div>
+      <div class="summary-box"><h3>Amount Received</h3><strong id="totalReceived">₹0.00</strong></div>
+      <div class="summary-box"><h3>Amount Pending</h3><strong id="totalPending">₹0.00</strong></div>
+      <div class="summary-box"><h3>Security Deposits</h3><strong id="totalDeposit">₹0.00</strong></div>
+    </div>
+  </div>
+
+  <div class="card" id="formCard">
+    <h2 id="formTitle">➕ Add Rent Record</h2>
+    <input type="hidden" id="rowIndex">
+    <div class="form-grid">
+      <div class="field"><label for="roomNo">Room No.</label><input id="roomNo" type="text" placeholder="e.g. 101" required></div>
+      <div class="field"><label for="rentDate">Rent Date / Month</label><input id="rentDate" type="date" required></div>
+      <div class="field"><label for="tenantName">Name</label><input id="tenantName" type="text" placeholder="Tenant name" required></div>
+      <div class="field"><label for="rentAmount">Rent Amount (₹)</label><input id="rentAmount" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label for="amountReceived">Amount Received (₹)</label><input id="amountReceived" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label for="waiver">Waiver (₹)</label><input id="waiver" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label for="previousDues">Previous Month Dues (₹)</label><input id="previousDues" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label for="securityDeposit">Security Deposit (₹)</label><input id="securityDeposit" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label>Amount Pending (₹)</label><input id="amountPending" type="text" value="₹0.00" readonly></div>
+    </div>
+    <p class="form-note">Pending = Rent Amount + Previous Month Dues − Amount Received − Waiver. Security deposit is tracked separately.</p>
+    <div class="actions">
+      <button id="saveBtn" onclick="saveRecord()">Save Record</button>
+      <button class="secondary" type="button" onclick="resetForm()">Clear Form</button>
+      <button class="light" type="button" onclick="loadRecords()">↻ Refresh Data</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Rent Records</h2>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search room or tenant..." oninput="renderTable()">
+      <input id="monthFilter" type="month" onchange="renderTable()" aria-label="Filter by month">
+      <input id="roomFilter" type="text" placeholder="Filter by room" oninput="renderTable()">
+    </div>
+    <div class="status" id="status">Connecting to Google Sheets...</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Room No.</th><th>Rent Date</th><th>Name</th><th>Rent Amount</th>
+          <th>Amount Received</th><th>Amount Pending</th><th>Waiver</th>
+          <th>Previous Month Dues</th><th>Security Deposit</th><th>Action</th>
+        </tr></thead>
+        <tbody id="recordsBody"><tr><td colspan="10">Loading records...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/*
+  IMPORTANT: Paste your deployed Google Apps Script Web App URL below.
+  It should end in /exec.
+*/
+const SHEET_URL = "https://script.google.com/macros/s/AKfycby1XNRhd3xWVPLD4WK8WOpHAnYxfV2T-XM_H9byDQaJgRzwMMQx8HS_mMr5Gt5K6lJ6/exec";
+let records = [];
+
+const $ = id => document.getElementById(id);
+const money = value => "₹" + (Number(value) || 0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const number = id => Math.max(0, Number($(id).value) || 0);
+function pendingOf(r){
+  return (Number(r.rentAmount)||0) + (Number(r.previousDues)||0) -
+         (Number(r.amountReceived)||0) - (Number(r.waiver)||0);
+}
+function showToast(message,type="info"){
+  const t=$("toast");t.textContent=message;t.className="toast "+type;t.style.display="block";
+  clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.style.display="none",3500);
+}
+function setStatus(message){$("status").textContent=message;}
+function apiReady(){
+  if(!SHEET_URL || SHEET_URL.includes("PASTE_YOUR")){
+    showToast("Add your Apps Script Web App URL in the HTML first.","error");
+    setStatus("Setup required: add the Apps Script Web App URL in this file.");
+    return false;
+  }
+  return true;
+}
+function formData(){
+  return {
+    roomNo:$("roomNo").value.trim(),
+    rentDate:$("rentDate").value,
+    name:$("tenantName").value.trim(),
+    rentAmount:number("rentAmount"),
+    amountReceived:number("amountReceived"),
+    waiver:number("waiver"),
+    previousDues:number("previousDues"),
+    securityDeposit:number("securityDeposit")
+  };
+}
+function updatePendingPreview(){
+  const r=formData();$("amountPending").value=money(pendingOf(r));
+}
+["rentAmount","amountReceived","waiver","previousDues"].forEach(id=>$(id).addEventListener("input",updatePendingPreview));
+
+async function request(payload){
+  const response=await fetch(SHEET_URL,{
+    method:"POST",
+    redirect:"follow",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify(payload)
+  });
+  const text=await response.text();
+  let result;
+  try{result=JSON.parse(text)}catch(e){throw new Error("Unexpected response from Apps Script. Check deployment access and URL.");}
+  if(!response.ok || result.status==="error") throw new Error(result.message||"Google Sheets request failed.");
+  return result;
+}
+async function loadRecords(){
+  if(!apiReady())return;
+  setStatus("Loading records...");
+  try{
+    const response=await fetch(SHEET_URL+"?action=list",{redirect:"follow"});
+    const data=await response.json();
+    if(data.status==="error")throw new Error(data.message||"Could not load records.");
+    records=data.records||[];
+    renderTable();renderSummary();
+    setStatus(records.length+" record(s) loaded from Google Sheets.");
+  }catch(err){setStatus("Could not load data: "+err.message);showToast(err.message,"error");}
+}
+async function saveRecord(){
+  if(!apiReady())return;
+  const r=formData();
+  if(!r.roomNo||!r.rentDate||!r.name){showToast("Please enter Room No., Rent Date and Name.","error");return;}
+  if(r.amountReceived>r.rentAmount+r.previousDues){showToast("Received amount is greater than rent plus previous dues. Please check.","error");return;}
+  const rowIndex=$("rowIndex").value;
+  const payload={action:rowIndex?"update":"add",record:r};
+  if(rowIndex)payload.rowIndex=Number(rowIndex);
+  $("saveBtn").disabled=true;$("saveBtn").textContent="Saving...";
+  try{
+    const result=await request(payload);
+    showToast(rowIndex?"Record updated successfully.":"Record added successfully.","success");
+    resetForm();await loadRecords();
+  }catch(err){showToast(err.message,"error");}
+  finally{$("saveBtn").disabled=false;$("saveBtn").textContent="Save Record";}
+}
+function editRecord(rowIndex){
+  const r=records.find(x=>Number(x.rowIndex)===Number(rowIndex));if(!r)return;
+  $("rowIndex").value=r.rowIndex;
+  $("roomNo").value=r.roomNo||"";$("rentDate").value=r.rentDate||"";
+  $("tenantName").value=r.name||"";
+  $("rentAmount").value=r.rentAmount||0;$("amountReceived").value=r.amountReceived||0;
+  $("waiver").value=r.waiver||0;$("previousDues").value=r.previousDues||0;
+  $("securityDeposit").value=r.securityDeposit||0;
+  $("formTitle").textContent="✏️ Edit Rent Record";
+  $("saveBtn").textContent="Update Record";updatePendingPreview();
+  $("formCard").scrollIntoView({behavior:"smooth"});
+}
+function resetForm(){
+  $("rowIndex").value="";["roomNo","rentDate","tenantName"].forEach(id=>$(id).value="");
+  ["rentAmount","amountReceived","waiver","previousDues","securityDeposit"].forEach(id=>$(id).value=0);
+  $("formTitle").textContent="➕ Add Rent Record";$("saveBtn").textContent="Save Record";updatePendingPreview();
+}
+function renderTable(){
+  const search=$("search").value.trim().toLowerCase(),month=$("monthFilter").value,room=$("roomFilter").value.trim().toLowerCase();
+  const filtered=records.filter(r=>{
+    const hay=(String(r.roomNo)+" "+String(r.name)).toLowerCase();
+    return (!search||hay.includes(search))&&(!room||String(r.roomNo).toLowerCase().includes(room))&&(!month||String(r.rentDate).slice(0,7)===month);
+  });
+  const body=$("recordsBody");
+  if(!filtered.length){body.innerHTML='<tr><td colspan="10">No matching rent records found.</td></tr>';return;}
+  body.innerHTML=filtered.map(r=>{
+    const p=pendingOf(r);
+    return `<tr>
+      <td>${escapeHtml(r.roomNo)}</td><td>${escapeHtml(r.rentDate)}</td><td>${escapeHtml(r.name)}</td>
+      <td class="num">${money(r.rentAmount)}</td><td class="num">${money(r.amountReceived)}</td>
+      <td class="num ${p>0?"pending":"paid"}">${money(p)}</td><td class="num">${money(r.waiver)}</td>
+      <td class="num">${money(r.previousDues)}</td><td class="num">${money(r.securityDeposit)}</td>
+      <td><button class="edit-btn" onclick="editRecord(${Number(r.rowIndex)})">Edit</button></td>
+    </tr>`;
+  }).join("");
+}
+function renderSummary(){
+  const totalDue=records.reduce((s,r)=>s+(Number(r.rentAmount)||0)+(Number(r.previousDues)||0),0);
+  const received=records.reduce((s,r)=>s+(Number(r.amountReceived)||0),0);
+  const pending=records.reduce((s,r)=>s+pendingOf(r),0);
+  const deposit=records.reduce((s,r)=>s+(Number(r.securityDeposit)||0),0);
+  $("totalDue").textContent=money(totalDue);$("totalReceived").textContent=money(received);
+  $("totalPending").textContent=money(pending);$("totalDeposit").textContent=money(deposit);
+}
+function escapeHtml(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+loadRecords();
+</script>
+</body>
+</html>
