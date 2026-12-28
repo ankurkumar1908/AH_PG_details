@@ -73,6 +73,19 @@ button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{d
         <tbody id="recordsBody"><tr><td colspan="10">Loading records...</td></tr></tbody>
       </table>
     </div>
+    <div class="actions" style="margin-top:14px">
+      <button type="button" class="secondary" id="balanceToggle" onclick="toggleOutstanding()">Show Students with Balance</button>
+    </div>
+    <div id="outstandingPanel" style="display:none;margin-top:16px">
+      <h2>⚠️ Students with Outstanding Balance</h2>
+      <div class="status" id="outstandingStatus">Only records with an amount pending greater than ₹0 are shown.</div>
+      <div class="table-wrap">
+        <table style="min-width:550px">
+          <thead><tr><th>Room No.</th><th>Rent Date</th><th>Name</th><th>Balance Remaining</th></tr></thead>
+          <tbody id="outstandingBody"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -143,6 +156,7 @@ async function loadRecords(){
     if(data.status==="error")throw new Error(data.message||"Could not load records.");
     records=data.records||[];
     renderTable();renderSummary();
+    if($("outstandingPanel").style.display!=="none") renderOutstanding();
     setStatus(records.length+" record(s) loaded from Google Sheets.");
   }catch(err){setStatus("Could not load data: "+err.message);showToast(err.message,"error");}
 }
@@ -198,6 +212,26 @@ function renderTable(){
     </tr>`;
   }).join("");
 }
+
+function toggleOutstanding(){
+  const panel=$("outstandingPanel"), button=$("balanceToggle");
+  const opening=panel.style.display==="none";
+  panel.style.display=opening?"block":"none";
+  button.textContent=opening?"Hide Students with Balance":"Show Students with Balance";
+  if(opening)renderOutstanding();
+}
+function renderOutstanding(){
+  const owing=records.filter(r=>pendingOf(r)>0.009)
+    .sort((a,b)=>String(a.roomNo).localeCompare(String(b.roomNo),undefined,{numeric:true}) || String(a.name).localeCompare(String(b.name)));
+  const body=$("outstandingBody");
+  if(!owing.length){
+    body.innerHTML='<tr><td colspan="4">Great! No students have an outstanding balance.</td></tr>'
+  }else{
+    body.innerHTML=owing.map(r=>`<tr><td>${escapeHtml(r.roomNo)}</td><td>${escapeHtml(r.rentDate)}</td><td>${escapeHtml(r.name)}</td><td class="num pending">${money(pendingOf(r))}</td></tr>`).join("");
+  }
+  $("outstandingStatus").textContent=owing.length+" record(s) with pending balance. Total outstanding: "+money(owing.reduce((sum,r)=>sum+pendingOf(r),0))+".";
+}
+
 function renderSummary(){
   const totalDue=records.reduce((s,r)=>s+(Number(r.rentAmount)||0)+(Number(r.previousDues)||0),0);
   const received=records.reduce((s,r)=>s+(Number(r.amountReceived)||0),0);
