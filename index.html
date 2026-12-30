@@ -15,9 +15,20 @@ input{display:block;width:100%;min-width:0;max-width:100%;padding:11px;border:1p
 button{border:0;border-radius:6px;padding:11px 16px;font-size:14px;cursor:pointer;background:var(--green);color:white}
 button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.secondary{background:#555}.light{background:#eee;color:#222}.edit-btn{background:#1769aa;padding:7px 10px}.delete-btn{background:#c62828;padding:7px 10px}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:1050px}th,td{border:1px solid var(--line);padding:9px;text-align:left;font-size:13px;white-space:nowrap}th{background:var(--saffron);color:white}td.num{text-align:right}.pending{color:var(--red);font-weight:bold}.paid{color:var(--green);font-weight:bold}
-.toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:12px}.status{font-size:13px;color:var(--muted);margin:8px 0}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:8px;color:white;background:#333;display:none;z-index:5;max-width:90%;text-align:center}.toast.success{background:var(--green)}.toast.error{background:var(--red)}.form-note{font-size:12px;color:var(--muted);margin-top:10px}
+.toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:12px}.status{font-size:13px;color:var(--muted);margin:8px 0}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:8px;color:white;background:#333;display:none;z-index:5;max-width:90%;text-align:center}.toast.success{background:var(--green)}.toast.error{background:var(--red)}.form-note{font-size:12px;color:var(--muted);margin-top:10px}
 .month-label{font-size:13px;color:var(--muted);margin:8px 0 0}.month-label strong{color:var(--ink)}
-@media print{body{background:#fff;padding:0}.container{max-width:none}.card,.summary-box{box-shadow:none;border:1px solid #ddd;break-inside:avoid}.no-print,#formCard,.metric-details{display:none!important}.summary{grid-template-columns:repeat(4,1fr)}.table-wrap{overflow:visible}table{min-width:0;width:100%}th,td{font-size:9px;padding:5px;white-space:normal}th:last-child,td:last-child{display:none}h1{font-size:20px}}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  html,body{background:#fff!important;padding:0!important;margin:0!important}
+  body *{visibility:hidden!important}
+  #recordsCard,#recordsCard #recordsTable,#recordsCard #recordsTable *{visibility:visible!important}
+  #recordsCard{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+  #recordsCard h2,#recordsCard .toolbar,#recordsCard #status{display:none!important}
+  #recordsCard .table-wrap{overflow:visible!important;width:100%!important}
+  #recordsTable{width:100%!important;min-width:0!important;table-layout:auto!important;border-collapse:collapse!important}
+  #recordsTable th,#recordsTable td{font-size:9px!important;padding:5px!important;white-space:normal!important;overflow-wrap:anywhere!important}
+  #recordsTable th:last-child,#recordsTable td:last-child{display:none!important}
+}
 @media(max-width:800px){.summary{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:520px){
   body{padding:9px}.card{padding:14px}.form-grid,.toolbar{grid-template-columns:minmax(0,1fr)}.field{min-width:0}
@@ -54,7 +65,7 @@ button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{d
       <h2 id="metricTitle"></h2>
       <div class="status" id="metricStatus"></div>
       <div class="table-wrap">
-        <table style="min-width:650px">
+        <table style="min-width:450px">
           <thead id="metricHead"></thead>
           <tbody id="metricBody"></tbody>
         </table>
@@ -74,6 +85,7 @@ button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{d
       <div class="field"><label for="waiver">Waiver (₹)</label><input id="waiver" type="number" min="0" step="0.01" value="0"></div>
       <div class="field"><label for="previousDues">Previous Month Dues (₹)</label><input id="previousDues" type="number" min="0" step="0.01" value="0"></div>
       <div class="field"><label for="securityDeposit">Security Deposit (₹)</label><input id="securityDeposit" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label for="studentStatus">Student Status</label><select id="studentStatus"><option value="Active">Active</option><option value="Left">Left</option></select></div>
       <div class="field"><label>Amount Pending (₹)</label><input id="amountPending" type="text" value="₹0.00" readonly></div>
     </div>
     <p class="form-note">Pending = Rent Amount + Previous Month Dues − Amount Received − Waiver. Security deposit is tracked separately.</p>
@@ -84,21 +96,24 @@ button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{d
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="recordsCard">
     <h2>📋 Rent Records</h2>
     <div class="toolbar">
       <input id="search" type="search" placeholder="Search room or tenant..." oninput="renderTable()">
       <input id="roomFilter" type="text" placeholder="Filter by room" oninput="renderTable()">
+      <select id="monthFilter" aria-label="Filter by month" onchange="loadRecords(this.value)">
+        <option value="">Loading months...</option>
+      </select>
     </div>
     <div class="status" id="status">Connecting to Google Sheets...</div>
     <div class="table-wrap">
-      <table>
+      <table id="recordsTable">
         <thead><tr>
           <th>Room No.</th><th>Rent Date</th><th>Name</th><th>Rent Amount</th>
           <th>Amount Received</th><th>Amount Pending</th><th>Waiver</th>
-          <th>Previous Month Dues</th><th>Security Deposit</th><th>Action</th>
+          <th>Previous Month Dues</th><th>Security Deposit</th><th>Status</th><th>Action</th>
         </tr></thead>
-        <tbody id="recordsBody"><tr><td colspan="10">Loading records...</td></tr></tbody>
+        <tbody id="recordsBody"><tr><td colspan="11">Loading records...</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -109,7 +124,7 @@ button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{d
   IMPORTANT: Paste your deployed Google Apps Script Web App URL below.
   It should end in /exec.
 */
-const SHEET_URL = "https://script.google.com/macros/s/AKfycbzDTbb4hQSV2pH4uGhx76CiPOLZA7NXaSaljX5_N7mrLHuxxetWG6YnD15OahKyP3w5YA/exec";
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbwc4GgISwYjT8Kdckbvhiohq_fuPaWBwbq1UUesdMEaUy5trOGo7CsPF-9DbP6zj29MVg/exec";
 let records = [];
 let activeMetric = null;
 let currentSheetName = "";
@@ -143,7 +158,8 @@ function formData(){
     amountReceived:number("amountReceived"),
     waiver:number("waiver"),
     previousDues:number("previousDues"),
-    securityDeposit:number("securityDeposit")
+    securityDeposit:number("securityDeposit"),
+    studentStatus:$("studentStatus").value
   };
 }
 function updatePendingPreview(){
@@ -164,19 +180,42 @@ async function request(payload){
   if(!response.ok || result.status==="error") throw new Error(result.message||"Google Sheets request failed.");
   return result;
 }
-async function loadRecords(){
+async function loadMonthList(preferredSheet){
   if(!apiReady())return;
+  try{
+    const response=await fetch(SHEET_URL+"?action=listSheets",{redirect:"follow"});
+    const data=await response.json();
+    if(data.status==="error")throw new Error(data.message||"Could not load month list.");
+    const names=data.sheets||[];
+    const select=$("monthFilter");
+    const selected=preferredSheet||data.currentSheet||names[0]||"";
+    select.innerHTML=names.map(name=>`<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("");
+    if(selected && names.includes(selected))select.value=selected;
+    await loadRecords(select.value||selected);
+  }catch(err){
+    $("monthFilter").innerHTML='<option value="">Month list unavailable</option>';
+    setStatus("Could not load months: "+err.message);
+    showToast(err.message,"error");
+  }
+}
+async function loadRecords(sheetName){
+  if(!apiReady())return;
+  const requested=sheetName||$("monthFilter").value||"";
   setStatus("Loading records...");
   try{
-    const response=await fetch(SHEET_URL+"?action=list",{redirect:"follow"});
+    const url=SHEET_URL+"?action=list"+(requested?"&sheet="+encodeURIComponent(requested):"");
+    const response=await fetch(url,{redirect:"follow"});
     const data=await response.json();
     if(data.status==="error")throw new Error(data.message||"Could not load records.");
     records=data.records||[];
-    currentSheetName=data.sheetName||currentSheetName||"Rent Records";
+    currentSheetName=data.sheetName||requested||"Rent Records";
     $("currentMonth").textContent=currentSheetName;
+    if($("monthFilter").value!==currentSheetName && [...$("monthFilter").options].some(o=>o.value===currentSheetName)){
+      $("monthFilter").value=currentSheetName;
+    }
     renderTable();renderSummary();
     if(activeMetric) renderMetricDetails();
-    setStatus(records.length+" record(s) loaded from Google Sheets.");
+    setStatus(records.length+" record(s) loaded from "+currentSheetName+".");
   }catch(err){setStatus("Could not load data: "+err.message);showToast(err.message,"error");}
 }
 async function saveRecord(){
@@ -203,6 +242,7 @@ function editRecord(rowIndex){
   $("rentAmount").value=r.rentAmount||0;$("amountReceived").value=r.amountReceived||0;
   $("waiver").value=r.waiver||0;$("previousDues").value=r.previousDues||0;
   $("securityDeposit").value=r.securityDeposit||0;
+  $("studentStatus").value=(r.studentStatus||"Active").toLowerCase()==="left"?"Left":"Active";
   $("formTitle").textContent="✏️ Edit Rent Record";
   $("saveBtn").textContent="Update Record";updatePendingPreview();
   $("formCard").scrollIntoView({behavior:"smooth"});
@@ -210,6 +250,7 @@ function editRecord(rowIndex){
 function resetForm(){
   $("rowIndex").value="";["roomNo","rentDate","tenantName"].forEach(id=>$(id).value="");
   ["rentAmount","amountReceived","waiver","previousDues","securityDeposit"].forEach(id=>$(id).value=0);
+  $("studentStatus").value="Active";
   $("formTitle").textContent="➕ Add Rent Record";$("saveBtn").textContent="Save Record";updatePendingPreview();
 }
 function renderTable(){
@@ -219,7 +260,7 @@ function renderTable(){
     return (!search||hay.includes(search))&&(!room||String(r.roomNo).toLowerCase().includes(room));
   });
   const body=$("recordsBody");
-  if(!filtered.length){body.innerHTML='<tr><td colspan="10">No matching rent records found.</td></tr>';return;}
+  if(!filtered.length){body.innerHTML='<tr><td colspan="11">No matching rent records found.</td></tr>';return;}
   body.innerHTML=filtered.map(r=>{
     const p=pendingOf(r);
     return `<tr>
@@ -227,6 +268,7 @@ function renderTable(){
       <td class="num">${money(r.rentAmount)}</td><td class="num">${money(r.amountReceived)}</td>
       <td class="num ${p>0?"pending":"paid"}">${money(p)}</td><td class="num">${money(r.waiver)}</td>
       <td class="num">${money(r.previousDues)}</td><td class="num">${money(r.securityDeposit)}</td>
+      <td>${escapeHtml(r.studentStatus||"Active")}</td>
       <td><button class="edit-btn" onclick="editRecord(${Number(r.rowIndex)})">Edit</button></td>
     </tr>`;
   }).join("");
@@ -283,7 +325,7 @@ async function createNextMonth(){
     const result=await request({action:"createNextMonth",sheetName:source});
     showToast(result.message||"Next month created successfully.","success");
     activeMetric=null;toggleMetricStateOff();
-    await loadRecords();
+    await loadMonthList(result.sheetName||"");
   }catch(err){showToast(err.message,"error");}
   finally{btn.disabled=false;btn.textContent="＋ Create Next Month";}
 }
@@ -304,7 +346,7 @@ function downloadPDF(){
 function escapeHtml(value){
   return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-loadRecords();
+loadMonthList();
 </script>
 </body>
 </html>
