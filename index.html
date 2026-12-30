@@ -19,7 +19,19 @@ button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{d
 .month-label{font-size:13px;color:var(--muted);margin:8px 0 0}.month-label strong{color:var(--ink)}
 @media print{body{background:#fff;padding:0}.container{max-width:none}.card,.summary-box{box-shadow:none;border:1px solid #ddd;break-inside:avoid}.no-print,#formCard,.metric-details{display:none!important}.summary{grid-template-columns:repeat(4,1fr)}.table-wrap{overflow:visible}table{min-width:0;width:100%}th,td{font-size:9px;padding:5px;white-space:normal}th:last-child,td:last-child{display:none}h1{font-size:20px}}
 @media(max-width:800px){.summary{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:520px){body{padding:9px}.card{padding:14px}.form-grid,.toolbar{grid-template-columns:minmax(0,1fr)}.field{min-width:0}input[type="date"]{width:100%;min-width:0;max-width:100%;font-size:14px;padding:10px 7px}.summary-box{padding:14px}.summary-box strong{font-size:1.2rem}}
+@media(max-width:520px){
+  body{padding:9px}.card{padding:14px}.form-grid,.toolbar{grid-template-columns:minmax(0,1fr)}.field{min-width:0}
+  input[type="date"]{width:100%;min-width:0;max-width:100%;font-size:14px;padding:10px 7px}
+  .summary-box{padding:14px}.summary-box strong{font-size:1.2rem}
+  /* Compact the tables shown after tapping the summary cards. */
+  .metric-details .table-wrap{width:100%;overflow-x:hidden}
+  .metric-details .table-wrap table{width:100%;min-width:0!important;table-layout:fixed}
+  .metric-details .table-wrap th,.metric-details .table-wrap td{padding:7px 4px;font-size:11px;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+  .metric-details .table-wrap th:nth-child(1),.metric-details .table-wrap td:nth-child(1){width:17%}
+  .metric-details .table-wrap th:nth-child(2),.metric-details .table-wrap td:nth-child(2){width:24%}
+  .metric-details .table-wrap th:nth-child(3),.metric-details .table-wrap td:nth-child(3){width:34%}
+  .metric-details .table-wrap th:nth-child(4),.metric-details .table-wrap td:nth-child(4){width:25%}
+}
 </style>
 </head>
 <body>
