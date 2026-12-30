@@ -10,14 +10,16 @@
 .container{max-width:1250px;margin:auto}.card,.summary-box{background:#fff;padding:20px;border-radius:10px;margin-bottom:18px;box-shadow:0 2px 8px #00000012}
 h1{font-size:1.5rem;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;margin:0 0 18px}h2{font-size:1.15rem;margin:0 0 16px}
 .summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.summary-box{margin:0;text-align:center}.summary-box h3{font-size:13px;color:var(--muted);margin:0 0 8px}.summary-box strong{font-size:1.45rem}.metric-button{width:100%;font-family:inherit;background:#fff;color:var(--ink);border:2px solid transparent;box-shadow:0 2px 8px #00000012;min-height:104px}.metric-button:hover{border-color:var(--saffron);opacity:1}.metric-button.active{border-color:var(--green);background:#f3fbf2}.metric-button:focus-visible{outline:3px solid #1769aa;outline-offset:2px}.metric-details{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.metric-details h2{margin-bottom:8px}.metric-details .table-wrap table{min-width:650px}
-.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:13px;font-weight:bold;color:#555}
-input{width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;font-size:15px;background:white}
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label{font-size:13px;font-weight:bold;color:#555}
+input{display:block;width:100%;min-width:0;max-width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;font-size:15px;background:white}
 button{border:0;border-radius:6px;padding:11px 16px;font-size:14px;cursor:pointer;background:var(--green);color:white}
 button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.secondary{background:#555}.light{background:#eee;color:#222}.edit-btn{background:#1769aa;padding:7px 10px}.delete-btn{background:#c62828;padding:7px 10px}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:1050px}th,td{border:1px solid var(--line);padding:9px;text-align:left;font-size:13px;white-space:nowrap}th{background:var(--saffron);color:white}td.num{text-align:right}.pending{color:var(--red);font-weight:bold}.paid{color:var(--green);font-weight:bold}
-.toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:12px}.status{font-size:13px;color:var(--muted);margin:8px 0}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:8px;color:white;background:#333;display:none;z-index:5;max-width:90%;text-align:center}.toast.success{background:var(--green)}.toast.error{background:var(--red)}.form-note{font-size:12px;color:var(--muted);margin-top:10px}
+.toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:12px}.status{font-size:13px;color:var(--muted);margin:8px 0}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:8px;color:white;background:#333;display:none;z-index:5;max-width:90%;text-align:center}.toast.success{background:var(--green)}.toast.error{background:var(--red)}.form-note{font-size:12px;color:var(--muted);margin-top:10px}
+.month-label{font-size:13px;color:var(--muted);margin:8px 0 0}.month-label strong{color:var(--ink)}
+@media print{body{background:#fff;padding:0}.container{max-width:none}.card,.summary-box{box-shadow:none;border:1px solid #ddd;break-inside:avoid}.no-print,#formCard,.metric-details{display:none!important}.summary{grid-template-columns:repeat(4,1fr)}.table-wrap{overflow:visible}table{min-width:0;width:100%}th,td{font-size:9px;padding:5px;white-space:normal}th:last-child,td:last-child{display:none}h1{font-size:20px}}
 @media(max-width:800px){.summary{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:520px){body{padding:9px}.card{padding:14px}.form-grid,.toolbar{grid-template-columns:1fr}.summary-box{padding:14px}.summary-box strong{font-size:1.2rem}}
+@media(max-width:520px){body{padding:9px}.card{padding:14px}.form-grid,.toolbar{grid-template-columns:minmax(0,1fr)}.field{min-width:0}input[type="date"]{width:100%;min-width:0;max-width:100%;font-size:14px;padding:10px 7px}.summary-box{padding:14px}.summary-box strong{font-size:1.2rem}}
 </style>
 </head>
 <body>
@@ -25,6 +27,11 @@ button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{d
   <div class="card">
     <h1>🏠 Rent Management</h1>
     <p class="sub">Manage monthly rent, collections, outstanding dues and security deposits.</p>
+    <p class="month-label">Current sheet: <strong id="currentMonth">Loading...</strong></p>
+    <div class="actions no-print" style="margin:12px 0 16px">
+      <button type="button" onclick="downloadPDF()">⬇ Download PDF</button>
+      <button type="button" class="secondary" id="nextMonthBtn" onclick="createNextMonth()">＋ Create Next Month</button>
+    </div>
     <div class="summary">
       <div class="summary-box"><h3>Total Rent + Previous Dues</h3><strong id="totalDue">₹0.00</strong></div>
       <button type="button" class="summary-box metric-button" id="metricReceived" aria-pressed="false" onclick="toggleMetric('received')"><h3>Amount Received</h3><strong id="totalReceived">₹0.00</strong></button>
@@ -69,7 +76,6 @@ button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{d
     <h2>📋 Rent Records</h2>
     <div class="toolbar">
       <input id="search" type="search" placeholder="Search room or tenant..." oninput="renderTable()">
-      <input id="monthFilter" type="month" onchange="renderTable()" aria-label="Filter by month">
       <input id="roomFilter" type="text" placeholder="Filter by room" oninput="renderTable()">
     </div>
     <div class="status" id="status">Connecting to Google Sheets...</div>
@@ -91,9 +97,10 @@ button:hover{opacity:.9}button:disabled{opacity:.5;cursor:not-allowed}.actions{d
   IMPORTANT: Paste your deployed Google Apps Script Web App URL below.
   It should end in /exec.
 */
-const SHEET_URL = "https://script.google.com/macros/s/AKfycby1XNRhd3xWVPLD4WK8WOpHAnYxfV2T-XM_H9byDQaJgRzwMMQx8HS_mMr5Gt5K6lJ6/exec";
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbzDTbb4hQSV2pH4uGhx76CiPOLZA7NXaSaljX5_N7mrLHuxxetWG6YnD15OahKyP3w5YA/exec";
 let records = [];
 let activeMetric = null;
+let currentSheetName = "";
 
 const $ = id => document.getElementById(id);
 const money = value => "₹" + (Number(value) || 0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -153,6 +160,8 @@ async function loadRecords(){
     const data=await response.json();
     if(data.status==="error")throw new Error(data.message||"Could not load records.");
     records=data.records||[];
+    currentSheetName=data.sheetName||currentSheetName||"Rent Records";
+    $("currentMonth").textContent=currentSheetName;
     renderTable();renderSummary();
     if(activeMetric) renderMetricDetails();
     setStatus(records.length+" record(s) loaded from Google Sheets.");
@@ -164,7 +173,7 @@ async function saveRecord(){
   if(!r.roomNo||!r.rentDate||!r.name){showToast("Please enter Room No., Rent Date and Name.","error");return;}
   if(r.amountReceived>r.rentAmount+r.previousDues){showToast("Received amount is greater than rent plus previous dues. Please check.","error");return;}
   const rowIndex=$("rowIndex").value;
-  const payload={action:rowIndex?"update":"add",record:r};
+  const payload={action:rowIndex?"update":"add",record:r,sheetName:currentSheetName};
   if(rowIndex)payload.rowIndex=Number(rowIndex);
   $("saveBtn").disabled=true;$("saveBtn").textContent="Saving...";
   try{
@@ -192,10 +201,10 @@ function resetForm(){
   $("formTitle").textContent="➕ Add Rent Record";$("saveBtn").textContent="Save Record";updatePendingPreview();
 }
 function renderTable(){
-  const search=$("search").value.trim().toLowerCase(),month=$("monthFilter").value,room=$("roomFilter").value.trim().toLowerCase();
+  const search=$("search").value.trim().toLowerCase(),room=$("roomFilter").value.trim().toLowerCase();
   const filtered=records.filter(r=>{
     const hay=(String(r.roomNo)+" "+String(r.name)).toLowerCase();
-    return (!search||hay.includes(search))&&(!room||String(r.roomNo).toLowerCase().includes(room))&&(!month||String(r.rentDate).slice(0,7)===month);
+    return (!search||hay.includes(search))&&(!room||String(r.roomNo).toLowerCase().includes(room));
   });
   const body=$("recordsBody");
   if(!filtered.length){body.innerHTML='<tr><td colspan="10">No matching rent records found.</td></tr>';return;}
@@ -252,6 +261,34 @@ function renderSummary(){
   $("totalDue").textContent=money(totalDue);$("totalReceived").textContent=money(received);
   $("totalPending").textContent=money(pending);$("totalDeposit").textContent=money(deposit);
 }
+async function createNextMonth(){
+  if(!apiReady())return;
+  const source=currentSheetName||"";
+  const message=source ? `Create the next month sheet from ${source}? Existing records will be carried forward, previous pending dues will be transferred, and received amount and waiver will reset to zero.` : "Create the next month sheet?";
+  if(!window.confirm(message))return;
+  const btn=$("nextMonthBtn");btn.disabled=true;btn.textContent="Creating...";
+  try{
+    const result=await request({action:"createNextMonth",sheetName:source});
+    showToast(result.message||"Next month created successfully.","success");
+    activeMetric=null;toggleMetricStateOff();
+    await loadRecords();
+  }catch(err){showToast(err.message,"error");}
+  finally{btn.disabled=false;btn.textContent="＋ Create Next Month";}
+}
+function toggleMetricStateOff(){
+  ["received","pending","deposit"].forEach(key=>{
+    const button=$("metric"+key.charAt(0).toUpperCase()+key.slice(1));
+    button.classList.remove("active");button.setAttribute("aria-pressed","false");
+  });
+  $("metricDetails").hidden=true;
+}
+function downloadPDF(){
+  const oldTitle=document.title;
+  document.title="Rent Management - "+(currentSheetName||"Rent Records");
+  window.print();
+  document.title=oldTitle;
+}
+
 function escapeHtml(value){
   return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
